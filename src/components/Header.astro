@@ -1,0 +1,21 @@
+---
+import Container from "./Container.astro";
+import Icon from "./Icon.astro";
+import { SITE } from "@consts";
+import { withBase } from "@lib/paths";
+
+const links = [["Research", "research/"], ["Projects", "projects/"], ["About", "about/"]];
+---
+<header class="site-header">
+  <Container>
+    <div class="header-row">
+      <a class="wordmark" href={withBase()}>{SITE.TITLE}</a>
+      <nav aria-label="Main navigation">
+        {links.map(([label, path]) => (
+          <a href={withBase(path)} aria-current={Astro.url.pathname.startsWith(withBase(path)) ? "location" : undefined}>{label}</a>
+        ))}
+        <button type="button" class="icon-button" id="open-search" aria-label="Search" aria-haspopup="dialog" title="Search (/)"><Icon name="search" /></button>
+      </nav>
+    </div>
+  </Container>
+</header>

@@ -1,0 +1,41 @@
+---
+import "../styles/global.css";
+import "@fontsource/geist-sans/latin-400.css";
+import "@fontsource/geist-sans/latin-500.css";
+import "@fontsource/geist-sans/latin-600.css";
+import "@fontsource/geist-sans/latin-700.css";
+import "@fontsource/geist-mono/latin-400.css";
+import { withBase } from "@lib/paths";
+import { SITE } from "@consts";
+
+interface Props { title: string; description: string; article?: boolean; noindex?: boolean }
+const { title, description, article, noindex } = Astro.props;
+const canonicalURL = new URL(noindex ? withBase("404.html") : Astro.url.pathname, Astro.site);
+const socialImage = new URL(withBase("social-card.png"), Astro.site);
+---
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<meta name="generator" content={Astro.generator} />
+<title>{title}</title>
+<meta name="description" content={description} />
+{noindex && <meta name="robots" content="noindex" />}
+<link rel="icon" type="image/svg+xml" href={withBase("favicon.svg")} />
+<link rel="canonical" href={canonicalURL} />
+<link rel="sitemap" href={withBase("sitemap-index.xml")} />
+<link rel="alternate" type="application/rss+xml" title="Damian — Research" href={withBase("rss.xml")} />
+<meta property="og:type" content={article ? "article" : "website"} />
+<meta property="og:site_name" content={SITE.TITLE} />
+<meta property="og:url" content={canonicalURL} />
+<meta property="og:title" content={title} />
+<meta property="og:description" content={description} />
+<meta property="og:image" content={socialImage} />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta property="og:image:alt" content="Damian — Security research and projects" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:image" content={socialImage} />
+<meta name="twitter:title" content={title} />
+<meta name="twitter:description" content={description} />
+<script is:inline>
+  try { document.documentElement.classList.toggle("dark", localStorage.getItem("theme") !== "light"); } catch {}
+</script>

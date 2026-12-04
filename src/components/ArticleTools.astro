@@ -1,0 +1,79 @@
+---
+import Icon from "./Icon.astro";
+---
+<dialog id="image-viewer" class="image-dialog" aria-label="Enlarged image" data-pagefind-ignore>
+  <div class="dialog-header">
+    <span class="zoom-caption"></span>
+    <div class="zoom-actions">
+      <button type="button" class="text-button" data-size aria-pressed="false">Actual size</button>
+      <button type="button" class="icon-button" aria-label="Close image" data-close><Icon name="close" /></button>
+    </div>
+  </div>
+  <div class="zoom-canvas"><img alt="" /></div>
+</dialog>
+<script>
+  const viewer = document.querySelector<HTMLDialogElement>("#image-viewer")!;
+  const enlarged = viewer.querySelector("img")!;
+  const size = viewer.querySelector<HTMLButtonElement>("[data-size]")!;
+  function actualSize(on: boolean) {
+    viewer.classList.toggle("actual-size", on);
+    size.setAttribute("aria-pressed", String(on));
+    size.textContent = on ? "Fit to screen" : "Actual size";
+  }
+  for (const img of document.querySelectorAll<HTMLImageElement>(".article-body img")) {
+    if (img.closest("a, button")) continue;
+    const imageNode = img.closest("picture") ?? img;
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "zoom-trigger";
+    button.setAttribute("aria-label", `Enlarge image: ${img.alt || "article illustration"}`);
+    imageNode.replaceWith(button);
+    button.append(imageNode);
+    button.addEventListener("click", () => {
+      enlarged.src = img.currentSrc || img.src;
+      enlarged.alt = img.alt;
+      viewer.querySelector(".zoom-caption")!.textContent = img.alt;
+      actualSize(false);
+      viewer.showModal();
+    });
+  }
+  size.addEventListener("click", () => actualSize(!viewer.classList.contains("actual-size")));
+  viewer.querySelector("[data-close]")!.addEventListener("click", () => viewer.close());
+  viewer.addEventListener("click", (event) => {
+    if (event.target === viewer || event.target === viewer.querySelector(".zoom-canvas")) viewer.close();
+  });
+
+  const languages: Record<string, string> = { cpp: "C++", c: "C", asm: "Assembly", windbg: "WinDbg log" };
+  const diagrams: HTMLPreElement[] = [];
+  for (const pre of document.querySelectorAll<HTMLPreElement>(".article-body pre")) {
+    const language = pre.dataset.language ?? "text";
+    if (language === "mermaid") { diagrams.push(pre); continue; }
+    const frame = document.createElement("div");
+    frame.className = "code-frame";
+    const bar = document.createElement("div");
+    bar.className = "code-toolbar";
+    bar.setAttribute("data-pagefind-ignore", "");
+    const label = document.createElement("span");
+    label.textContent = languages[language] ?? language;
+    const copy = document.createElement("button");
+    copy.type = "button";
+    copy.textContent = "Copy";
+    copy.setAttribute("aria-label", `Copy ${label.textContent} code`);
+    copy.setAttribute("aria-live", "polite");
+    bar.append(label, copy);
+    pre.replaceWith(frame);
+    frame.append(bar, pre);
+    copy.addEventListener("click", async () => {
+      try {
+        await navigator.clipboard.writeText(pre.querySelector("code")?.textContent ?? pre.textContent ?? "");
+        copy.textContent = "Copied";
+      } catch { copy.textContent = "Copy unavailable"; }
+      window.setTimeout(() => { copy.textContent = "Copy"; }, 1800);
+    });
+  }
+
+  if (diagrams.length) {
+    import("@lib/diagrams").then(({ enhanceDiagrams }) => enhanceDiagrams(diagrams))
+      .catch(() => { /* The original, readable code fences remain in place. */ });
+  }
+</script>

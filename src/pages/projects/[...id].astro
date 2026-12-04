@@ -1,0 +1,8 @@
+---
+import EntryLayout from "@layouts/EntryLayout.astro";
+import { projects } from "@lib/content";
+export async function getStaticPaths() {
+  return (await projects()).map((entry) => ({ params: { id: entry.id }, props: { entry } }));
+}
+---
+<EntryLayout {...Astro.props} />

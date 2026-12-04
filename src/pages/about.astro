@@ -1,0 +1,19 @@
+---
+import Layout from "@layouts/Layout.astro";
+import Link from "@components/Link.astro";
+import { SITE } from "@consts";
+import { withBase } from "@lib/paths";
+---
+<Layout title="About" description="Damian’s research interests, background, and contact information.">
+  <article data-pagefind-body class="plain-page">
+    <h1 data-pagefind-meta="title">About Damian</h1>
+    <div class="prose prose-neutral dark:prose-invert article-body" lang="ko">
+      <p>안녕하세요, Damian입니다. 프로그램이 어떤 명령을 실행하고, 운영체제가 그 실행을 어떻게 관리하는지 공부합니다. Windows 실행 파일 분석과 디버깅, 하드웨어 가상화에 관심이 있습니다.</p>
+      <h2>이 블로그에서 다루는 것</h2>
+      <p>연구 노트에는 매뉴얼을 읽으며 정리한 개념과 분석 기록을 담습니다. 프로젝트 소개에는 해결하려던 문제, 제 역할, 확인할 수 있는 자료를 함께 적습니다.</p>
+      <p><Link href={withBase("research/")}>연구 노트</Link>와 <Link href={withBase("projects/")}>프로젝트 목록</Link>에서 주제별로 읽을 수 있습니다.</p>
+      <h2>연락처</h2>
+      <p><Link href={`mailto:${SITE.EMAIL}`}>{SITE.EMAIL}</Link> · <Link href={SITE.GITHUB}>GitHub</Link> · <Link href={withBase("resume/")}>Resume</Link></p>
+    </div>
+  </article>
+</Layout>

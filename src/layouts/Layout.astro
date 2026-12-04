@@ -1,0 +1,22 @@
+---
+import Head from "@components/Head.astro";
+import Header from "@components/Header.astro";
+import Footer from "@components/Footer.astro";
+import Container from "@components/Container.astro";
+import PageFind from "@components/PageFind.astro";
+import { SITE } from "@consts";
+
+interface Props { title: string; description?: string; article?: boolean; noindex?: boolean }
+const { title, description = SITE.DESCRIPTION, article = false, noindex = false } = Astro.props;
+---
+<!doctype html>
+<html lang="en" class="dark">
+  <head><Head title={`${title} | ${SITE.TITLE}`} {description} {article} {noindex} /></head>
+  <body>
+    <a class="skip-link" href="#main">Skip to content</a>
+    <Header />
+    <main id="main"><Container><slot /></Container></main>
+    <Footer />
+    <PageFind />
+  </body>
+</html>

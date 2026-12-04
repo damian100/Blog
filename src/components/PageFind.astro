@@ -1,0 +1,40 @@
+---
+import Search from "astro-pagefind/components/Search";
+import Icon from "./Icon.astro";
+import { withBase } from "@lib/paths";
+---
+<dialog id="search-dialog" class="search-dialog" aria-labelledby="search-title" data-pagefind-ignore>
+  <div class="dialog-header">
+    <h2 id="search-title">Search</h2>
+    <button type="button" class="icon-button" aria-label="Close search"><Icon name="close" /></button>
+  </div>
+  <Search id="search" uiOptions={{
+    baseUrl: withBase(), showImages: false, showSubResults: true, excerptLength: 18,
+    translations: { placeholder: "Search research and projects" },
+  }} />
+  <p class="dialog-hint"><kbd>Esc</kbd> to close</p>
+</dialog>
+<script>
+  const trigger = document.querySelector<HTMLButtonElement>("#open-search")!;
+  const dialog = document.querySelector<HTMLDialogElement>("#search-dialog")!;
+  function openSearch() {
+    if (dialog.open) return;
+    dialog.showModal();
+    dialog.querySelector<HTMLInputElement>("input")?.focus();
+  }
+  trigger.addEventListener("click", openSearch);
+  dialog.querySelector("button")!.addEventListener("click", () => dialog.close());
+  dialog.addEventListener("click", (event) => {
+    if (event.target !== dialog) return;
+    const box = dialog.getBoundingClientRect();
+    if (event.clientX < box.left || event.clientX > box.right || event.clientY < box.top || event.clientY > box.bottom) dialog.close();
+  });
+  document.addEventListener("keydown", (event) => {
+    if (document.querySelector("dialog[open]") || event.defaultPrevented) return;
+    const editing = event.target instanceof HTMLElement && (event.target.isContentEditable || event.target.closest("input,textarea,select"));
+    if ((!editing && event.key === "/") || ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k")) {
+      event.preventDefault();
+      openSearch();
+    }
+  });
+</script>

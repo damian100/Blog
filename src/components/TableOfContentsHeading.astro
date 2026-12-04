@@ -1,0 +1,10 @@
+---
+import type { Heading } from "./TableOfContents.astro";
+import Link from "./Link.astro";
+interface Props { heading: Heading }
+const { heading } = Astro.props;
+---
+<li>
+  <Link href={"#" + heading.slug}>{heading.text}</Link>
+  {heading.subheadings.length > 0 && <ul>{heading.subheadings.map((child) => <Astro.self heading={child} />)}</ul>}
+</li>

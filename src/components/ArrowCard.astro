@@ -1,0 +1,16 @@
+---
+import Icon from "./Icon.astro";
+import { entryPath, type Entry } from "@lib/content";
+
+interface Props { entry: Entry }
+const { entry } = Astro.props;
+const project = entry.collection === "projects" ? entry.data : null;
+---
+<div class="entry">
+  <div class="entry-title">
+    <a href={entryPath(entry)}>{entry.data.title}</a>
+    {project?.repoURL && <a class="repo-link" href={project.repoURL} aria-label={`${entry.data.title} on GitHub`} title="View repository"><Icon name="external" size={14} /></a>}
+  </div>
+  <p class="entry-description" lang="ko">{entry.data.description}</p>
+  <p class="entry-meta">{entry.collection === "blog" ? entry.data.category : entry.data.tags.join(" · ")}</p>
+</div>

@@ -1,0 +1,7 @@
+---
+import Layout from "@layouts/Layout.astro";
+import ResearchArchive from "@components/ResearchArchive.astro";
+import { research } from "@lib/content";
+const posts = await research();
+---
+<Layout title="Research" description="Browse Damian’s research notes by category."><ResearchArchive {posts} /></Layout>

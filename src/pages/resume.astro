@@ -1,0 +1,25 @@
+---
+import Layout from "@layouts/Layout.astro";
+import Link from "@components/Link.astro";
+import { SITE } from "@consts";
+import { withBase } from "@lib/paths";
+---
+<Layout title="Resume" description="A concise, print-friendly summary of Damian’s security projects and contributions.">
+  <article class="plain-page resume" data-pagefind-body>
+    <div class="section-heading"><h1 data-pagefind-meta="title">Damian · Resume</h1><button class="text-button" id="print-resume">Print resume</button></div>
+    <div class="prose prose-neutral dark:prose-invert article-body" lang="ko">
+      <p>이상욱 (Damian) · 시스템 보안 및 리버스 엔지니어링</p>
+      <p><Link href={SITE.GITHUB}>github.com/damian100</Link> · <Link href={`mailto:${SITE.EMAIL}`}>{SITE.EMAIL}</Link></p>
+      <h2>관심 분야</h2>
+      <p>Windows x64 디버깅, PE 분석, 하이퍼바이저를 이용한 실행 관찰, 악성코드 정적·동적 분석.</p>
+      <h2>프로젝트와 역할</h2>
+      <h3><Link href={withBase("projects/damian-debugger/")}>DamianDebugger</Link></h3>
+      <p>Intel VT-x 기반 디버거 학습 프로젝트. 기능을 기획하고 구조와 작동 방식의 방향을 제안했습니다.</p>
+      <h3><Link href={withBase("projects/trust-triage/")}>TRUST-TRIAGE</Link></h3>
+      <p>Windows PE를 분석하는 KISIA 팀 프로젝트에서 PE 특징 추출 및 정적·동적 심층 분석 로직을 담당했습니다.</p>
+      <h3><Link href={withBase("projects/cti-agent/")}>CTI Agent</Link></h3>
+      <p>서버 자산에 해당하는 보안 공지를 찾는 수업 프로젝트에서 기획 단계의 리더 역할을 맡았습니다.</p>
+    </div>
+  </article>
+</Layout>
+<script>document.querySelector("#print-resume")?.addEventListener("click", () => window.print());</script>

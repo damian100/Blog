@@ -1,0 +1,23 @@
+---
+import type { CollectionEntry } from "astro:content";
+import ArrowCard from "./ArrowCard.astro";
+import { CATEGORIES, type Category } from "@consts";
+import { withBase, categoryPath } from "@lib/paths";
+
+interface Props { posts: CollectionEntry<"blog">[]; category?: Category }
+const { posts, category } = Astro.props;
+const visible = category ? posts.filter((entry) => entry.data.category === category) : posts;
+---
+<div class="page-intro">
+  <h1>{category ?? "Research"}</h1>
+  {!category && <p>Technical notes and reports on binary analysis and system security.</p>}
+</div>
+<nav class="category-nav" aria-label="Research categories">
+  <a href={withBase("research/")} aria-current={!category ? "page" : undefined}>All</a>
+  {CATEGORIES.map((item) => <a href={categoryPath(item)} aria-current={item === category ? "page" : undefined}>{item}</a>)}
+</nav>
+{visible.length ? (
+  <ul class="entry-list archive-list">{visible.map((entry) => <li><ArrowCard {entry} /></li>)}</ul>
+) : (
+  <p class="empty-state" lang="ko">이 카테고리에 게시된 글이 아직 없습니다.</p>
+)}

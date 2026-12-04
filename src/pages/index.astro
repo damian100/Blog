@@ -1,0 +1,46 @@
+---
+import Layout from "@layouts/Layout.astro";
+import ArrowCard from "@components/ArrowCard.astro";
+import Icon from "@components/Icon.astro";
+import Link from "@components/Link.astro";
+import { SITE } from "@consts";
+import { research, projects, selectedProjects } from "@lib/content";
+import { withBase } from "@lib/paths";
+
+const posts = (await research()).slice(0, SITE.NUM_POSTS_ON_HOMEPAGE);
+const selected = selectedProjects(await projects()).slice(0, SITE.NUM_PROJECTS_ON_HOMEPAGE);
+---
+<Layout title="Security Research & Projects">
+  <section class="intro" aria-labelledby="intro-title">
+    <h1 id="intro-title">Hi, I'm Damian.</h1>
+    <p>I'm a security researcher and developer interested in reverse engineering, operating system internals, and hardware-assisted virtualization.</p>
+    <p>I document my research, experiments, and personal projects here.</p>
+    <div class="intro-links">
+      <Link href={SITE.GITHUB}>GitHub</Link>
+      <Link href={withBase("resume/")}>Resume</Link>
+      <Link href={`mailto:${SITE.EMAIL}`}>Email</Link>
+    </div>
+  </section>
+  <section class="home-section" aria-labelledby="latest">
+    <div class="section-heading">
+      <h2 id="latest">Latest research</h2>
+      <Link href={withBase("research/")}>See all posts</Link>
+    </div>
+    <ul class="entry-list">{posts.map((entry) => <li><ArrowCard {entry} /></li>)}</ul>
+  </section>
+  <section class="home-section ruled" aria-labelledby="selected">
+    <div class="section-heading">
+      <h2 id="selected">Selected projects</h2>
+      <Link href={withBase("projects/")}>See all projects</Link>
+    </div>
+    <ul class="entry-list">{selected.map((entry) => <li><ArrowCard {entry} /></li>)}</ul>
+  </section>
+  <section class="connect ruled" aria-labelledby="connect">
+    <h2 id="connect">Let's connect</h2>
+    <div class="contact-icons">
+      <a href={SITE.GITHUB} aria-label="GitHub profile" title="GitHub"><Icon name="github" /></a>
+      <a href={`mailto:${SITE.EMAIL}`} aria-label="Email Damian" title="Email"><Icon name="mail" /></a>
+      <a href={withBase("rss.xml")} aria-label="Research RSS feed" title="RSS feed"><Icon name="rss" /></a>
+    </div>
+  </section>
+</Layout>

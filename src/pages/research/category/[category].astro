@@ -1,0 +1,16 @@
+---
+import Layout from "@layouts/Layout.astro";
+import ResearchArchive from "@components/ResearchArchive.astro";
+import { CATEGORIES } from "@consts";
+import { research } from "@lib/content";
+import { categorySlug } from "@lib/paths";
+
+export function getStaticPaths() {
+  return CATEGORIES.map((category) => ({
+    params: { category: categorySlug(category) }, props: { category },
+  }));
+}
+const { category } = Astro.props;
+const posts = await research();
+---
+<Layout title={category} description={`Damian’s notes on ${category}.`}><ResearchArchive {posts} {category} /></Layout>

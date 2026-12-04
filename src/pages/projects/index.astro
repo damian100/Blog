@@ -1,0 +1,11 @@
+---
+import Layout from "@layouts/Layout.astro";
+import ArrowCard from "@components/ArrowCard.astro";
+import { projects, selectedProjects } from "@lib/content";
+const entries = await projects();
+const sorted = [...selectedProjects(entries), ...entries.filter((entry) => entry.data.featuredOrder === undefined)];
+---
+<Layout title="Projects" description="Security tools, collaborative projects, and design work by Damian.">
+  <div class="page-intro"><h1>Projects</h1><p>Security tools, team projects, and work in the design stage.</p></div>
+  <ul class="entry-list archive-list">{sorted.map((entry) => <li><ArrowCard {entry} /></li>)}</ul>
+</Layout>

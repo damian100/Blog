@@ -1,0 +1,19 @@
+---
+import type { MarkdownHeading } from "astro";
+import TableOfContentsHeading from "./TableOfContentsHeading.astro";
+
+export interface Heading extends MarkdownHeading { subheadings: Heading[] }
+interface Props { headings: MarkdownHeading[] }
+const toc: Heading[] = [];
+const parents: Heading[] = [];
+for (const heading of Astro.props.headings.filter((item) => item.depth >= 2)) {
+  while (parents.length && parents[parents.length - 1].depth >= heading.depth) parents.pop();
+  const node: Heading = { ...heading, subheadings: [] };
+  (parents.at(-1)?.subheadings ?? toc).push(node);
+  parents.push(node);
+}
+---
+{toc.length > 0 && <details open class="toc" data-pagefind-ignore>
+  <summary>Table of contents</summary>
+  <nav aria-label="Table of contents" lang="ko"><ul>{toc.map((heading) => <TableOfContentsHeading {heading} />)}</ul></nav>
+</details>}
