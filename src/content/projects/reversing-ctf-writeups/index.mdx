@@ -1,0 +1,22 @@
+---
+title: Reversing CTF Challenges and Write-ups
+description: 직접 제작한 Windows·Android 리버싱 문제와 풀이에서 함수 인자와 입력 처리 흐름을 읽는다.
+date: 2026-12-07
+tags: [Reverse Engineering, Windows, Android]
+repoURL: https://github.com/damian100/CTF-damian
+draft: false
+---
+
+## 문제와 풀이의 구성
+
+동아리 대회용으로 리버싱 문제를 만들고 각 문제의 풀이를 작성했다. 공개 저장소에는 FindFunction, FindName, DecompileMe, WhatIsYourPassword, DoNotDebug 다섯 묶음이 있다. Windows 디버거에서 실행 중인 값을 따라간 기록과 Android 앱을 디컴파일해 호출 관계를 읽은 기록을 함께 볼 수 있다. [문제 목록](https://github.com/damian100/CTF-damian/blob/747a7f6283e645c59fe973c3d53f6f22720cf6dd/readme.md) · [공개 프로필의 제작 기록](https://github.com/damian100/damian100/blob/35bdb2e19a9f955800e43688a25f07045a10ec9a/README.md#reversing-ctf-problems)
+
+## FindFunction에서 함수 인자를 읽는 법
+
+FindFunction 풀이에서 눈여겨볼 부분은 문자열이 스택에 나타나는 장면이다. 문자열만 읽으면 화면에 어떤 문구가 쓰이는지 알 수 있다. 풀이에서는 그 문자열이 인자로 전달된 흔적과 호출이 끝난 뒤 돌아갈 위치를 함께 살핀다. 이렇게 보면 어느 함수가 그 값을 넘겼는지까지 설명할 수 있다. [FindFunction 공개 풀이](https://github.com/damian100/CTF-damian/blob/747a7f6283e645c59fe973c3d53f6f22720cf6dd/FindFunction/%5B2022%20i-Keeper%20Hacking%20Festival%5D%20FindFunction%20%EC%9D%B4%EC%83%81%EC%9A%B1.docx)
+
+## Android에서 입력 처리를 따라가기
+
+WhatIsYourPassword의 출발점은 앱 화면의 입력란과 버튼이다. 풀이에서는 Java Decompiler로 코드를 열고 입력이 로그인 처리 함수로 건너가는 경로를 찾는다. 화면을 다루는 코드와 입력값을 계산하는 코드의 위치를 따로 표시해 두면 각 메서드가 맡은 일을 다시 설명하기 쉽다. [WhatIsYourPassword 공개 풀이](https://github.com/damian100/CTF-damian/blob/747a7f6283e645c59fe973c3d53f6f22720cf6dd/WhatIsYourPassword/%5B2022%20i-Keeper%20Hacking%20Festival%5D%20What%20Is%20Your%20Password%20%EC%9D%B4%EC%83%81%EC%9A%B1.docx)
+
+메서드 이름이 같은 경우에도 어느 호출을 읽었는지 남기려면 매개변수와 반환 타입이 필요하다. 정수 배열과 바이트 배열을 받는 두 메서드를 예로 들어 DEX의 표기를 별도로 정리했다. [Reading a DEX Method Prototype](../../research/dex-method-prototypes/)
