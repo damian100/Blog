@@ -2,7 +2,9 @@
 import { render } from "astro:content";
 import Layout from "./Layout.astro";
 import TableOfContents from "@components/TableOfContents.astro";
-import FormattedDate from "@components/FormattedDate.astro";
+import ArticleDates from "@components/ArticleDates.astro";
+import KnowledgeRelations from "@components/KnowledgeRelations.astro";
+import { getArchiveIndex, localGraphPath } from "@lib/knowledge";
 import ArticleTools from "@components/ArticleTools.astro";
 import { type Entry, entryPath } from "@lib/content";
 import { withBase, categoryPath } from "@lib/paths";
@@ -10,27 +12,28 @@ import { withBase, categoryPath } from "@lib/paths";
 interface Props { entry: Entry; newer?: Entry; older?: Entry }
 const { entry, newer, older } = Astro.props;
 const { Content, headings } = await render(entry);
+const index = await getArchiveIndex();
 const isPost = entry.collection === "blog";
 const back = isPost ? "Research" : "Projects";
 ---
-<Layout title={entry.data.title} description={entry.data.description} article>
+<Layout title={entry.data.title} description={entry.data.description} published={entry.data.date} updated={entry.data.updated} article>
   <article data-pagefind-body>
     <a class="back-link" href={withBase(back.toLowerCase() + "/")} data-pagefind-ignore>← {back}</a>
     <header class="article-header">
       <div class="article-meta">
         {entry.collection === "blog" ? <><a href={categoryPath(entry.data.category)}>{entry.data.category}</a><span>·</span>{entry.data.kind}</> : "Project brief"}
+        <span aria-hidden="true">·</span><a href={localGraphPath(entry)} data-pagefind-ignore>Knowledge graph</a>
       </div>
       <h1 data-pagefind-meta="title">{entry.data.title}</h1>
       <p class="standfirst" lang="ko">{entry.data.description}</p>
-      <div class="article-meta">
-        <span>Published <FormattedDate date={entry.data.date} /></span>
-        {entry.collection === "projects" && <><span>·</span>{entry.data.tags.join(" · ")}</>}
-      </div>
+      <ArticleDates date={entry.data.date} updated={entry.data.updated} />
+      {entry.collection === "projects" && <p class="article-meta">{entry.data.tags.join(" · ")}</p>}
     </header>
     <TableOfContents {headings} />
     <div class="prose prose-neutral dark:prose-invert article-body" lang="ko"><Content /></div>
     {entry.collection === "projects" && entry.data.repoURL && <a class="source-link" href={entry.data.repoURL}>View project on GitHub ↗</a>}
   </article>
+  <KnowledgeRelations relations={index.relations(entry)} />
   {(newer || older) && <nav class="post-navigation ruled" aria-label="Adjacent research notes">
     {newer && <a href={entryPath(newer)}><small>Newer note</small>{newer.data.title}</a>}
     {older && <a href={entryPath(older)}><small>Older note</small>{older.data.title}</a>}

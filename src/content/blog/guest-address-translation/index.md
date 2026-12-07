@@ -2,6 +2,7 @@
 title: Following an Address Through EPT
 description: 4 KiB 페이지 예시로 게스트 가상 주소가 두 단계의 변환을 거치는 과정을 따라간다.
 date: 2026-12-07
+updated: 2026-12-07
 category: Virtualization
 kind: Reading note
 draft: false
@@ -26,5 +27,7 @@ flowchart TB
 ```
 
 ## 두 관찰을 나란히 놓을 때
+
+먼저 두 기록에 쓰인 주소 종류를 맞춘다. 게스트 물리 주소에서 호스트 물리 주소에 이르는 두 번째 단계는 EPT 문서에서 다시 살펴볼 수 있다. [Extended Page Tables](/knowledge/virtualization/address-translation/extended-page-tables/)
 
 예를 들어 한 로그에 `GPA 0x001B72A0`, 다른 로그에 `HPA 0x00C392A0`이 적혀 있다면 위 매핑에서는 두 기록이 같은 바이트를 가리킨다. 반대로 두 게스트가 똑같은 GPA를 기록해도 각각의 EPT 매핑에 따라 HPA는 달라질 수 있다. 기록에 주소의 종류, 어느 VM에서 관찰했는지, 당시 매핑을 함께 남기면 이 두 상황을 구별할 수 있다. VMX root와 non-root가 전환되는 과정은 별도의 글에서 다룬다. [Inside Intel VT-x](../intel-vt-x/)

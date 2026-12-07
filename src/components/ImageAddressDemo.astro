@@ -1,0 +1,36 @@
+<figure class="address-demo" data-address-demo data-pagefind-ignore>
+  <figcaption>Image address translation</figcaption>
+  <div class="address-controls">
+    <label>Load offset <output data-delta>0x20000</output>
+      <input type="range" min="0" max="8" step="1" value="2" aria-label="Load offset in 64 KiB steps" />
+    </label>
+    <label>RVA <select aria-label="Relative virtual address">
+      <option value="4096">0x1000</option><option value="9216" selected>0x2400</option><option value="32768">0x8000</option>
+    </select></label>
+  </div>
+  <div class="address-strip" aria-hidden="true"><span>Preferred</span><div><i><b></b></i></div></div>
+  <div class="address-strip loaded" aria-hidden="true"><span>Loaded</span><div><i><b></b></i></div></div>
+  <output class="address-result" aria-live="polite">0x140020000 + 0x2400 = 0x140022400</output>
+</figure>
+<script>
+  for (const widget of document.querySelectorAll<HTMLElement>("[data-address-demo]")) {
+    const slider = widget.querySelector("input")!;
+    const rvaSelect = widget.querySelector("select")!;
+    const hex = (n: number) => "0x" + n.toString(16).toUpperCase();
+    function update() {
+      const step = Number(slider.value);
+      const delta = step * 0x10000;
+      const loaded = 0x140000000 + delta;
+      const rva = Number(rvaSelect.value);
+      // Both tracks span nine 64 KiB slots. The box occupies one slot.
+      widget.style.setProperty("--load-shift", (step / 9 * 100) + "%");
+      widget.style.setProperty("--rva-position", (rva / 0x10000 * 100) + "%");
+      slider.setAttribute("aria-valuetext", hex(delta) + " bytes");
+      widget.querySelector<HTMLOutputElement>("[data-delta]")!.value = hex(delta);
+      widget.querySelector<HTMLOutputElement>(".address-result")!.value = `${hex(loaded)} + ${hex(rva)} = ${hex(loaded + rva)}`;
+    }
+    slider.addEventListener("input", update);
+    rvaSelect.addEventListener("change", update);
+    update();
+  }
+</script>

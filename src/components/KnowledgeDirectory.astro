@@ -1,0 +1,28 @@
+---
+import KnowledgeLayout from "@layouts/KnowledgeLayout.astro";
+import { type ArchiveIndex, type Branch, type Topic, knowledgePath } from "@lib/knowledge";
+import { entryPath } from "@lib/content";
+interface Props { index: ArchiveIndex; branch?: Branch; topic?: Topic }
+const { index, branch, topic } = Astro.props;
+const title = topic?.title ?? branch?.title ?? "Knowledge";
+const branches = branch ? [branch] : index.branches;
+const count = topic?.docs.length ?? branches.flatMap((item) => item.topics.flatMap((t) => t.docs)).length;
+const description = topic ? `${topic.title} technical reference in ${branch!.title}.` : `Browse ${branch?.title ?? "systems and security"} knowledge by topic.`;
+---
+<KnowledgeLayout {index} {branch} {topic} {title} {description}>
+  <header class="document-header directory-title">
+    <h1>{title}</h1>
+    {!branch && <p class="standfirst" lang="ko">실행 파일의 구조에서 운영체제와 가상화까지, 개념을 주제별로 찾아 읽는 기술 문서 모음입니다.</p>}
+    <p class="directory-count">{count} {count === 1 ? "document" : "documents"}</p>
+  </header>
+  {topic ? <ol class="directory-documents">{topic.docs.map((doc) => <li>
+    <a href={entryPath(doc)}>{doc.data.title}</a><p lang="ko">{doc.data.description}</p>
+  </li>)}</ol> :
+  <div class="directory-groups">{branches.map((item) => <section>
+    {!branch && <h2><a href={knowledgePath(item.id)}>{item.title}</a></h2>}
+    {item.topics.map((section) => <div class="directory-topic">
+      <h3><a href={knowledgePath(section.id)}>{section.title}</a></h3>
+      <ul>{section.docs.map((doc) => <li><a href={entryPath(doc)}>{doc.data.title}</a></li>)}</ul>
+    </div>)}
+  </section>)}</div>}
+</KnowledgeLayout>

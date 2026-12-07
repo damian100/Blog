@@ -1,0 +1,30 @@
+---
+import { render } from "astro:content";
+import KnowledgeLayout from "@layouts/KnowledgeLayout.astro";
+import ArticleDates from "./ArticleDates.astro";
+import ArticleTools from "./ArticleTools.astro";
+import KnowledgeRelations from "./KnowledgeRelations.astro";
+import { entryPath } from "@lib/content";
+import { type ArchiveIndex, type Branch, type Document, type Topic } from "@lib/knowledge";
+
+interface Props { index: ArchiveIndex; branch: Branch; topic: Topic; doc: Document }
+const { index, branch, topic, doc } = Astro.props;
+const { Content, headings } = await render(doc);
+const relations = index.relations(doc);
+---
+<KnowledgeLayout {index} {branch} {topic} {doc} {headings} title={doc.data.title} description={doc.data.description}>
+  <article class="knowledge-document" data-pagefind-body>
+    <header class="document-header">
+      <h1 data-pagefind-meta="title">{doc.data.title}</h1>
+      <p class="standfirst" lang="ko">{doc.data.description}</p>
+      <ArticleDates date={doc.data.date} updated={doc.data.updated} />
+      {relations.prerequisites.length > 0 && <nav class="document-prerequisites" aria-label="Prerequisites" data-pagefind-ignore>
+        <span>Prerequisites</span>
+        <ul>{relations.prerequisites.map((item) => <li><a href={entryPath(item)}>{item.data.title}</a></li>)}</ul>
+      </nav>}
+    </header>
+    <div class="prose prose-neutral dark:prose-invert article-body" lang="ko"><Content /></div>
+  </article>
+  <KnowledgeRelations {relations} />
+  <ArticleTools />
+</KnowledgeLayout>

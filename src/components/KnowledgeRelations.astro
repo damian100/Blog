@@ -1,0 +1,20 @@
+---
+import { entryPath } from "@lib/content";
+import { type ArchiveIndex } from "@lib/knowledge";
+
+interface Props { relations: ReturnType<ArchiveIndex["relations"]> }
+const { related, backlinks } = Astro.props.relations;
+const groups = [
+  { title: "Related Knowledge", entries: related },
+  { title: "Backlinks", entries: backlinks },
+].filter((group) => group.entries.length);
+---
+{groups.length > 0 && <aside class="document-relations" aria-label="Document connections" data-pagefind-ignore>
+  {groups.map((group) => <section>
+    <h2>{group.title}</h2>
+    <ul>{group.entries.map((item) => <li>
+      <a href={entryPath(item)}>{item.data.title}</a>
+      {item.collection !== "knowledge" && <small>{item.collection === "blog" ? "Research" : "Project"}</small>}
+    </li>)}</ul>
+  </section>)}
+</aside>}

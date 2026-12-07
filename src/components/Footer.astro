@@ -1,28 +1,12 @@
 ---
 import Container from "./Container.astro";
-import Icon from "./Icon.astro";
+import { withBase } from "@lib/paths";
 ---
 <footer class="site-footer" data-pagefind-ignore>
   <Container>
     <div class="footer-row">
       <small>© Damian <span aria-hidden="true">·</span> Powered by <a href="https://astro.build/">Astro</a></small>
-      <button type="button" class="icon-button theme-toggle" aria-label="Switch to light theme" title="Switch to light theme">
-        <span class="to-light"><Icon name="sun" /></span><span class="to-dark"><Icon name="moon" /></span>
-      </button>
+      <a href={withBase("about/")}>About</a>
     </div>
   </Container>
 </footer>
-<script>
-  const toggle = document.querySelector<HTMLButtonElement>(".theme-toggle")!;
-  function label() {
-    toggle.title = document.documentElement.classList.contains("dark") ? "Switch to light theme" : "Switch to dark theme";
-    toggle.setAttribute("aria-label", toggle.title);
-  }
-  label();
-  toggle.addEventListener("click", () => {
-    const dark = document.documentElement.classList.toggle("dark");
-    try { localStorage.setItem("theme", dark ? "dark" : "light"); } catch {}
-    label();
-    document.dispatchEvent(new Event("theme-change"));
-  });
-</script>

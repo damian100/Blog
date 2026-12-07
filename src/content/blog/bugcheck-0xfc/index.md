@@ -2,6 +2,7 @@
 title: Investigating Windows BugCheck 0xFC
 description: NX 페이지 실행 오류에서 주소와 페이지 권한을 읽는 법
 date: 2026-12-04
+updated: 2026-12-07
 category: Windows Internals
 kind: Reading note
 ---
@@ -25,3 +26,5 @@ Arguments <virtual-address> <pte-value> <reserved> <reserved>
 ## 덤프에서 추가로 확인할 맥락
 
 하나의 주소에는 실행 시점과 실행 환경이 빠져 있다. 덤프를 기록할 때는 Windows 빌드, 가상화 환경, 심볼 일치 여부, 중지 직전 호출 흐름을 함께 남기면 후속 분석에서 같은 관찰을 다시 찾을 수 있다.
+
+같은 가상 주소에서 읽기와 실행이 서로 다른 결과를 내는 이유는 페이지 보호 속성에서 찾을 수 있다. [Page Protection](/knowledge/windows-internals/memory-management/page-protection/)

@@ -1,0 +1,29 @@
+---
+title: "ImageBase & ASLR"
+description: "Windows 로더가 이미지를 다른 주소에 매핑할 때 VA, RVA, 이미지 안의 절대주소가 어떻게 달라지는지 살펴본다."
+date: "2026-12-07"
+updated: "2026-12-07"
+category: "Binary Analysis"
+topic: "PE Format"
+order: 60
+prerequisites: ["binary-analysis/pe-format/va-and-rva"]
+related: ["binary-analysis/pe-format/base-relocation","windows-internals/memory-management/virtual-address-space","windows-internals/image-loading/windows-loader"]
+---
+
+import ImageAddressDemo from "@components/ImageAddressDemo.astro";
+
+## Overview
+
+PE의 `ImageBase`는 링커가 정한 선호 기준 주소다. ASLR이 적용되는 환경에서 Windows는 이미지를 다른 위치에 매핑할 수 있다. 디버거에서 주소를 해석할 때는 그 실행에서 확인한 모듈 시작 주소를 사용한다. [Microsoft의 /DYNAMICBASE 설명](https://learn.microsoft.com/en-us/cpp/build/reference/dynamicbase-use-address-space-layout-randomization)
+
+## Address translation
+
+`Actual VA = Actual base + RVA`
+
+예시 이미지의 선호 기준 주소는 `0x140000000`이고 관찰할 위치의 RVA는 `0x2400`이다. 이미지가 `0x20000`만큼 이동하면 실제 VA는 `0x140022400`이 된다. 아래 눈금에서 적재 위치를 움직이거나 RVA를 바꾸면 두 값 중 어느 쪽이 변하는지 확인할 수 있다. 주소는 설명을 위한 예시다.
+
+<ImageAddressDemo />
+
+## Base relocation
+
+이미지 안에 선호 주소를 기준으로 기록한 절대주소가 있다면, 로더는 재배치 테이블이 지정한 항목을 형식에 맞게 보정한다. 일반적인 64비트 `DIR64` 항목에서는 실제 기준 주소와 선호 기준 주소의 차이를 저장된 64비트 값에 더한다. 자세한 계산은 [Base Relocation](/knowledge/binary-analysis/pe-format/base-relocation/)에서 이어진다. [Microsoft Base Relocation Table](https://learn.microsoft.com/en-us/windows/win32/debug/pe-format#the-reloc-section-image-only)

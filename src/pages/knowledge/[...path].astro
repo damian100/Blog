@@ -1,0 +1,24 @@
+---
+import KnowledgeDirectory from "@components/KnowledgeDirectory.astro";
+import KnowledgeDocument from "@components/KnowledgeDocument.astro";
+import { getArchiveIndex, type Branch, type Topic, type Document } from "@lib/knowledge";
+
+interface Props { branch?: Branch; topic?: Topic; doc?: Document }
+export async function getStaticPaths() {
+  const { branches } = await getArchiveIndex();
+  const paths: { params: { path?: string }; props: Props }[] = [{ params: { path: undefined }, props: {} }];
+  for (const branch of branches) {
+    paths.push({ params: { path: branch.id }, props: { branch } });
+    for (const topic of branch.topics) {
+      paths.push({ params: { path: topic.id }, props: { branch, topic } });
+      for (const doc of topic.docs) paths.push({ params: { path: doc.id }, props: { branch, topic, doc } });
+    }
+  }
+  return paths;
+}
+const index = await getArchiveIndex();
+const { branch, topic, doc } = Astro.props;
+---
+{doc && branch && topic
+  ? <KnowledgeDocument {index} {doc} {branch} {topic} />
+  : <KnowledgeDirectory {index} {branch} {topic} />}

@@ -1,0 +1,44 @@
+---
+import { knowledgePath, type Branch } from "@lib/knowledge";
+import { entryPath } from "@lib/content";
+interface Props { branches: Branch[]; active?: string }
+const { branches, active = "" } = Astro.props;
+const inBranch = (id: string) => active === id || active.startsWith(id + "/");
+---
+<aside class="kb-explorer" data-pagefind-ignore>
+  <details class="explorer-panel" open>
+    <summary class="rail-label">Explorer</summary>
+    <nav aria-label="Knowledge explorer">
+      <a class="tree-index" href={knowledgePath()} aria-current={active === "" ? "page" : undefined}>All knowledge</a>
+      {branches.map((branch) => <details class="tree-branch" data-branch={branch.id} open={inBranch(branch.id)}>
+        <summary>{branch.title}</summary>
+        <div class="tree-children">
+          <a href={knowledgePath(branch.id)} aria-current={active === branch.id ? "page" : undefined}>Category overview</a>
+          {branch.topics.map((topic) => <details class="tree-topic" data-branch={topic.id} open={inBranch(topic.id)}>
+            <summary>{topic.title}</summary>
+            <ul class="tree-children">
+              <li><a href={knowledgePath(topic.id)} aria-current={active === topic.id ? "page" : undefined}>Overview</a></li>
+              {topic.docs.map((doc) => <li><a href={entryPath(doc)} aria-current={active === doc.id ? "page" : undefined}>{doc.data.title}</a></li>)}
+            </ul>
+          </details>)}
+        </div>
+      </details>)}
+    </nav>
+  </details>
+</aside>
+<script>
+  const explorer = document.querySelector<HTMLDetailsElement>(".explorer-panel");
+  if (explorer) {
+    const mobile = matchMedia("(max-width: 779px)");
+    const resize = () => { explorer.open = !mobile.matches; };
+    resize();
+    mobile.addEventListener("change", resize);
+    for (const branch of explorer.querySelectorAll<HTMLDetailsElement>("[data-branch]")) {
+      const key = "knowledge-tree/" + branch.dataset.branch;
+      try { if (!branch.open && sessionStorage.getItem(key) === "open") branch.open = true; } catch {}
+      branch.addEventListener("toggle", () => {
+        try { sessionStorage.setItem(key, branch.open ? "open" : "closed"); } catch {}
+      });
+    }
+  }
+</script>

@@ -3,7 +3,8 @@ import type { MarkdownHeading } from "astro";
 import TableOfContentsHeading from "./TableOfContentsHeading.astro";
 
 export interface Heading extends MarkdownHeading { subheadings: Heading[] }
-interface Props { headings: MarkdownHeading[] }
+interface Props { headings: MarkdownHeading[]; rail?: boolean }
+const { rail = false } = Astro.props;
 const toc: Heading[] = [];
 const parents: Heading[] = [];
 for (const heading of Astro.props.headings.filter((item) => item.depth >= 2)) {
@@ -13,7 +14,7 @@ for (const heading of Astro.props.headings.filter((item) => item.depth >= 2)) {
   parents.push(node);
 }
 ---
-{toc.length > 0 && <details open class="toc" data-pagefind-ignore>
-  <summary>Table of contents</summary>
+{toc.length > 0 && <details open class:list={["toc", rail && "rail-toc"]} data-pagefind-ignore>
+  <summary>{rail ? "On this page" : "Table of contents"}</summary>
   <nav aria-label="Table of contents" lang="ko"><ul>{toc.map((heading) => <TableOfContentsHeading {heading} />)}</ul></nav>
 </details>}

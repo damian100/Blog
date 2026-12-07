@@ -2,6 +2,7 @@
 title: DamianDebugger
 description: Intel VT-x 기반 하이퍼바이저 디버거
 date: 2026-12-04
+updated: 2026-12-07
 tags: [C/C++, UEFI, x86-64]
 featuredOrder: 1
 repoURL: https://github.com/damian100/VMM-Debugger
@@ -22,3 +23,5 @@ repoURL: https://github.com/damian100/VMM-Debugger
 왼쪽에는 디스어셈블리와 메모리, 오른쪽에는 레지스터와 스택이 놓인다. 아래 이미지는 기존 공개 포트폴리오에 수록한 클라이언트 화면이다. [공개 포트폴리오의 원본 이미지](https://github.com/damian100/damian100.github.io/blob/main/assets/img/damian-debugger-dashboard.jpg)
 
 ![디스어셈블리, 레지스터, 스택을 함께 보여 주는 DamianDebugger 클라이언트](./dashboard.jpg)
+
+화면의 주소를 정적 분석 도구에서 읽은 위치와 대조할 때는 모듈의 기준 주소를 맞춘다. [Static and Dynamic Address Mapping](/knowledge/reverse-engineering/static-analysis/address-mapping/)

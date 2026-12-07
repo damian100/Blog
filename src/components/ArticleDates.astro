@@ -1,0 +1,9 @@
+---
+import FormattedDate from "./FormattedDate.astro";
+interface Props { date: Date; updated?: Date }
+const { date, updated = date } = Astro.props;
+---
+<div class="article-meta document-dates">
+  <span>Published <FormattedDate {date} /></span>
+  <span>Last updated <FormattedDate date={updated} /></span>
+</div>

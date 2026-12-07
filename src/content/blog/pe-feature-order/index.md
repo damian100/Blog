@@ -2,6 +2,7 @@
 title: When PE Feature Columns Change Order
 description: TRUST-TRIAGE의 특징 선택기에 열 순서를 바꾼 배열을 넣고, 어떤 입력에서 오류를 발견하는지 확인했다.
 date: 2026-12-07
+updated: 2026-12-07
 category: Malware Analysis
 kind: Research report
 draft: false
@@ -12,6 +13,8 @@ draft: false
 파일 크기가 2,048바이트이고 섹션이 3개, 임포트가 12개라고 가정하자. 이를 모델에 전달할 때 섹션 수와 임포트 수의 자리를 바꿔도 배열에는 여전히 숫자 세 개가 들어 있다. TRUST-TRIAGE의 특징 선택기는 어느 시점에 이 차이를 발견할까? 프로젝트에서 PE 특징 추출과 모델 입력 선택을 연결한 변경을 기준으로 확인했다. [기능을 도입한 PR #10](https://github.com/except-04/trust-triage/pull/10)
 
 ## 검증 환경과 입력
+
+아래에서 스키마는 원본 열의 이름, 순서, 자료형을 기술하고 선택기는 이 가운데 모델에 들어갈 열을 정한다. [PE Feature Schema](/knowledge/malware-analysis/static-triage/feature-schema/)
 
 Windows x64, CPython 3.12.14, NumPy 2.3.5에서 PR 병합 커밋 `bd2377f`의 `FeatureSchema`와 `FeatureSelector`를 실행했다. 데이터를 쉽게 따라갈 수 있도록 `demo-v1`이라는 합성 스키마를 만들었다. 원본 열은 `byte_size`, `section_count`, `import_count` 순서다. [해당 버전의 스키마 구현](https://github.com/except-04/trust-triage/blob/bd2377f5ea2eb4fde4953b375cdd119a5a36e36c/src/trust_triage/feature_extraction/schema.py#L48)
 

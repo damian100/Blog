@@ -2,6 +2,7 @@
 title: "보고서 제목"
 description: "분석 대상과 질문을 설명하는 한국어 한 문장"
 date: 2000-01-01 # 발행일로 교체
+# updated: 2000-01-01 # 개정 시 실제 수정일을 기입
 category: Windows Internals
 kind: Research report
 draft: true
@@ -25,6 +26,8 @@ OS·도구 버전, 공개 가능한 입력 자료, 원전 링크를 적는다.
 
 ```mermaid
 flowchart LR
+    accTitle: 입력과 관찰, 해석의 관계
+    accDescr: 입력 자료에서 관찰한 내용을 근거로 해석을 작성한다.
     A[Input] --> B[Observation]
     B --> C[Interpretation]
 ```

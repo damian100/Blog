@@ -1,21 +1,27 @@
 ---
 import Container from "./Container.astro";
 import Icon from "./Icon.astro";
+import ThemeToggle from "./ThemeToggle.astro";
 import { SITE } from "@consts";
 import { withBase } from "@lib/paths";
 
-const links = [["Research", "research/"], ["Projects", "projects/"], ["About", "about/"]];
+const links = [["Home", ""], ["Knowledge", "knowledge/"], ["Research", "research/"], ["Projects", "projects/"]];
 ---
 <header class="site-header">
   <Container>
     <div class="header-row">
       <a class="wordmark" href={withBase()}>{SITE.TITLE}</a>
-      <nav aria-label="Main navigation">
-        {links.map(([label, path]) => (
-          <a href={withBase(path)} aria-current={Astro.url.pathname.startsWith(withBase(path)) ? "location" : undefined}>{label}</a>
-        ))}
+      <div class="header-tools">
         <button type="button" class="icon-button" id="open-search" aria-label="Search" aria-haspopup="dialog" title="Search (/)"><Icon name="search" /></button>
-      </nav>
+        <ThemeToggle />
+      </div>
     </div>
+    <nav aria-label="Main navigation">
+      {links.map(([label, path]) => {
+        const url = withBase(path);
+        const active = Astro.url.pathname === url ? "page" : path && Astro.url.pathname.startsWith(url) ? "location" : undefined;
+        return <a href={url} aria-current={active}>{label}</a>;
+      })}
+    </nav>
   </Container>
 </header>

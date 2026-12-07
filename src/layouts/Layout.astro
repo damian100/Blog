@@ -6,13 +6,13 @@ import Container from "@components/Container.astro";
 import PageFind from "@components/PageFind.astro";
 import { SITE } from "@consts";
 
-interface Props { title: string; description?: string; article?: boolean; noindex?: boolean }
-const { title, description = SITE.DESCRIPTION, article = false, noindex = false } = Astro.props;
+interface Props { title: string; description?: string; article?: boolean; noindex?: boolean; wide?: boolean; published?: Date; updated?: Date }
+const { title, description = SITE.DESCRIPTION, article = false, noindex = false, wide, published, updated } = Astro.props;
 ---
 <!doctype html>
 <html lang="en" class="dark">
-  <head><Head title={`${title} | ${SITE.TITLE}`} {description} {article} {noindex} /></head>
-  <body>
+  <head><Head title={`${title} | ${SITE.TITLE}`} {description} {article} {noindex} {published} {updated} /></head>
+  <body class:list={[wide && "wide-layout"]}>
     <a class="skip-link" href="#main">Skip to content</a>
     <Header />
     <main id="main"><Container><slot /></Container></main>

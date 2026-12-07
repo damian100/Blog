@@ -1,0 +1,37 @@
+---
+import Layout from "@layouts/Layout.astro";
+import { getArchiveIndex, knowledgePath } from "@lib/knowledge";
+import { withBase } from "@lib/paths";
+const { graph } = await getArchiveIndex();
+const groups = [...new Set(graph.nodes.map((node) => node.group))].sort();
+const titles = new Map(graph.nodes.map((node) => [node.path, node.title]));
+---
+<Layout wide title="Knowledge Graph" description="Explore connections between technical documents, research notes and projects.">
+  <nav class="breadcrumbs" aria-label="Breadcrumb"><a href={knowledgePath()}>Knowledge</a><span aria-hidden="true">/</span><span>Graph</span></nav>
+  <div class="graph-page" data-graph={JSON.stringify(graph)} data-base={withBase()}>
+    <header class="document-header">
+      <h1>Knowledge Graph</h1>
+      <p class="standfirst" lang="ko">문서를 선택하면 한 단계로 연결된 자료가 보입니다. 노드를 누르면 해당 문서를 읽을 수 있습니다.</p>
+    </header>
+    <div class="graph-controls">
+      <label>Focus <select id="graph-focus">
+        <option value="">All documents</option>
+        {groups.map((group) => <optgroup label={group}>{graph.nodes.filter((node) => node.group === group).map((node) =>
+          <option value={node.path.slice(withBase().length).replace(/\/$/, "")}>{node.title}</option>)}</optgroup>)}
+      </select></label>
+      <span class="graph-status" role="status">{graph.nodes.length} documents · {graph.edges.length} links</span>
+    </div>
+    <div class="graph-legend"><span>Document link</span><span>Prerequisite</span></div>
+    <div class="graph-viewport"></div>
+    <details class="graph-list">
+      <summary>Connections as text</summary>
+      <ul>{graph.edges.map((edge) => <li><a href={edge.from}>{titles.get(edge.from)}</a> → <a href={edge.to}>{titles.get(edge.to)}</a>{edge.prerequisite && " (prerequisite)"}</li>)}</ul>
+    </details>
+    <noscript><p><a href={knowledgePath()}>Browse the document directory</a></p></noscript>
+  </div>
+</Layout>
+<script>
+  import { initGraph } from "@lib/graph-view";
+  const page = document.querySelector<HTMLElement>(".graph-page");
+  if (page) initGraph(page);
+</script>

@@ -1,0 +1,60 @@
+---
+import Layout from "./Layout.astro";
+import KnowledgeTree from "@components/KnowledgeTree.astro";
+import TableOfContents from "@components/TableOfContents.astro";
+import { type ArchiveIndex, type Branch, type Topic, type Document, knowledgePath, localGraphPath } from "@lib/knowledge";
+import type { MarkdownHeading } from "astro";
+
+interface Props {
+  index: ArchiveIndex; title: string; description: string;
+  branch?: Branch; topic?: Topic; doc?: Document; headings?: MarkdownHeading[];
+}
+const { index, title, description, branch, topic, doc, headings = [] } = Astro.props;
+const crumbs = [
+  { title: "Knowledge", url: knowledgePath() },
+  ...(branch ? [{ title: branch.title, url: knowledgePath(branch.id) }] : []),
+  ...(topic ? [{ title: topic.title, url: knowledgePath(topic.id) }] : []),
+];
+---
+<Layout {title} {description} wide article={!!doc} published={doc?.data.date} updated={doc?.data.updated}>
+  <nav class="breadcrumbs" aria-label="Breadcrumb">{crumbs.map((crumb, i) => <>
+    {i > 0 && <span aria-hidden="true">/</span>}
+    <a href={crumb.url} aria-current={!doc && i === crumbs.length - 1 ? "page" : undefined}>{crumb.title}</a>
+  </>)}</nav>
+  <div class="kb-layout">
+    <KnowledgeTree branches={index.branches} active={doc?.id ?? topic?.id ?? branch?.id} />
+    <aside class="kb-context" aria-label="Document navigation" data-pagefind-ignore>
+      {doc && <TableOfContents {headings} rail />}
+      <a class="graph-nav" href={doc ? localGraphPath(doc) : knowledgePath("graph")}>
+        <svg viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.4" width="17" height="17" aria-hidden="true"><path d="m5.8 12.5 3.6-6.1m1.9 0 3 5.3m-7.6 1.9 6.4-.5"/><circle cx="10.4" cy="4.6" r="2.2"/><circle cx="4.8" cy="14.4" r="2.2"/><circle cx="15.6" cy="13.2" r="2.2"/></svg>
+        Knowledge graph
+      </a>
+    </aside>
+    <div class="kb-reading"><slot /></div>
+  </div>
+</Layout>
+<script>
+  const toc = document.querySelector<HTMLDetailsElement>(".rail-toc");
+  if (toc) {
+    const compact = matchMedia("(max-width: 1099px)");
+    const resize = () => { toc.open = !compact.matches; };
+    resize();
+    compact.addEventListener("change", resize);
+    const headings = Array.from(toc.querySelectorAll<HTMLAnchorElement>("a[href^='#']"), (link) => ({
+      link, heading: document.getElementById(decodeURIComponent(link.hash.slice(1))),
+    }));
+    let scheduled = false;
+    function markHeading() {
+      scheduled = false;
+      const current = headings.filter(({ heading }) => heading && heading.getBoundingClientRect().top <= 100).at(-1);
+      for (const item of headings) {
+        if (item === current) item.link.setAttribute("aria-current", "location");
+        else item.link.removeAttribute("aria-current");
+      }
+    }
+    window.addEventListener("scroll", () => {
+      if (!scheduled) { scheduled = true; requestAnimationFrame(markHeading); }
+    }, { passive: true });
+    markHeading();
+  }
+</script>

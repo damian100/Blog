@@ -1,6 +1,6 @@
 export const SITE = {
   TITLE: "Damian",
-  DESCRIPTION: "Damian’s notes on reverse engineering, malware analysis, Windows internals, and hardware-assisted virtualization.",
+  DESCRIPTION: "Damian’s technical knowledge base, security research archive, and systems projects.",
   GITHUB: "https://github.com/damian100",
   EMAIL: "lsu011127@gmail.com",
   NUM_POSTS_ON_HOMEPAGE: 4,

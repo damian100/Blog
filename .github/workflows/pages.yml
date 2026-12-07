@@ -31,7 +31,13 @@ jobs:
       - name: Check and build with search index
         run: |
           npm run build
-          test -s dist/pagefind/pagefind-entry.json
+          node --input-type=module <<'JS'
+          import { readFileSync } from "node:fs";
+          const index = JSON.parse(readFileSync("dist/pagefind/pagefind-entry.json", "utf8"));
+          if (!Object.values(index.languages).some((language) => language.page_count > 0)) {
+            throw new Error("Pagefind did not index any documents");
+          }
+          JS
         env:
           SITE_URL: ${{ steps.pages.outputs.origin }}
           SITE_BASE: ${{ steps.pages.outputs.base_path || '/' }}

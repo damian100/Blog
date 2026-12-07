@@ -4,15 +4,19 @@ import mdx from "@astrojs/mdx";
 import pagefind from "astro-pagefind";
 import tailwindcss from "@tailwindcss/vite";
 import windbg from "./src/lib/windbg.mjs";
+import collectLinks from "./src/lib/collect-links.mjs";
+
+const base = process.env.SITE_BASE ?? "/Blog";
 
 export default defineConfig({
   site: process.env.SITE_URL || "https://damian100.github.io",
-  base: process.env.SITE_BASE ?? "/Blog",
+  base,
   trailingSlash: "always",
   devToolbar: { enabled: false },
   integrations: [sitemap(), mdx(), pagefind()],
   vite: { plugins: [tailwindcss()] },
   markdown: {
+    rehypePlugins: [[collectLinks, { base }]],
     shikiConfig: {
       themes: { light: "github-light", dark: "github-dark" },
       defaultColor: false,
