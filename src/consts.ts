@@ -13,6 +13,7 @@ export const CATEGORIES = [
   "Windows Internals",
   "Virtualization",
   "Binary Analysis",
+  "Infrastructure",
 ] as const;
 
 export type Category = typeof CATEGORIES[number];
