@@ -1,0 +1,375 @@
+---
+title: "EPT & Memory Virtualization"
+description: "GVA, GPA, HPA의 이중 주소 변환, EPT 엔트리, 접근 권한과 변환 캐시."
+date: "2026-12-09"
+category: "Virtualization"
+topic: "Extended Page Tables"
+order: 10
+prerequisites: ["computer-architecture/memory-management/paging-and-virtual-memory","virtualization/hardware-virtualization/intel-vt-x"]
+related: []
+---
+
+import ImportedLesson from "@components/ImportedLesson.astro";
+import blocks from "../../../../data/knowledge-lessons/ept.json";
+
+<ImportedLesson html={blocks["b0"]} />
+
+## 1. EPT의 기본 개념
+
+### 1.1 EPT가 필요한 이유
+
+<ImportedLesson html={blocks["b1"]} />
+
+### 1.2 GVA, GPA, HPA
+
+<ImportedLesson html={blocks["b2"]} />
+
+## 2. Shadow Page Table과 Nested Paging
+
+### 2.1 Shadow Page Table
+
+<ImportedLesson html={blocks["b3"]} />
+
+### 2.2 Nested Paging
+
+<ImportedLesson html={blocks["b4"]} />
+
+## 3. Guest CR3와 EPTP
+
+<ImportedLesson html={blocks["b5"]} />
+
+### 3.1 VMCS와 주소 변환
+
+<ImportedLesson html={blocks["b6"]} />
+
+### 3.2 VMX Root와 Non-Root
+
+<ImportedLesson html={blocks["b7"]} />
+
+## 4. EPT Page Table의 계층 구조
+
+<ImportedLesson html={blocks["b8"]} />
+
+### 4.1 4-Level EPT
+
+<ImportedLesson html={blocks["b9"]} />
+
+### 4.2 4-Level EPT와 5-Level EPT
+
+<ImportedLesson html={blocks["b10"]} />
+
+## 5. 실제 주소를 이용한 이중 주소 변환
+
+<ImportedLesson html={blocks["b11"]} />
+
+### 5.1 실습 환경 설정
+
+<ImportedLesson html={blocks["b12"]} />
+
+### 5.2 첫 번째 단계: Guest Page Table Walk
+
+<ImportedLesson html={blocks["b13"]} />
+
+### 5.3 가장 중요한 원리: Guest Page Table도 EPT 변환이 필요하다
+
+<ImportedLesson html={blocks["b14"]} />
+
+### 5.4 두 번째 단계: 최종 GPA → HPA
+
+<ImportedLesson html={blocks["b15"]} />
+
+### 5.5 Nested Paging의 메모리 접근 비용
+
+<ImportedLesson html={blocks["b16"]} />
+
+### 인터랙티브 시뮬레이션 ① — GVA → GPA → HPA
+
+<ImportedLesson html={blocks["b17"]} />
+
+<ImportedLesson html={blocks["b18"]} lab="ept:132" />
+
+<ImportedLesson html={blocks["b19"]} />
+
+## 6. EPTP(Extended Page Table Pointer)
+
+<ImportedLesson html={blocks["b20"]} />
+
+### 6.1 EPTP 비트 구조
+
+<ImportedLesson html={blocks["b21"]} />
+
+### 6.2 EPTP 값 계산
+
+<ImportedLesson html={blocks["b22"]} />
+
+## 7. EPT Entry의 64-bit 비트 구조
+
+<ImportedLesson html={blocks["b23"]} />
+
+### 7.1 Non-Leaf와 Leaf Entry
+
+<ImportedLesson html={blocks["b24"]} />
+
+### 7.2 하위 비트의 구조 비교
+
+<ImportedLesson html={blocks["b25"]} />
+
+### 7.3 엔트리 종류별 주소 필드
+
+<ImportedLesson html={blocks["b26"]} />
+
+### 7.4 상위 비트와 확장 기능
+
+<ImportedLesson html={blocks["b27"]} />
+
+## 8. EPT Read / Write / Execute 권한
+
+<ImportedLesson html={blocks["b28"]} />
+
+### 8.1 권한의 계층적 결합
+
+<ImportedLesson html={blocks["b29"]} />
+
+### 인터랙티브 시뮬레이션 ② — EPT Entry 비트 편집기
+
+<ImportedLesson html={blocks["b30"]} />
+
+<ImportedLesson html={blocks["b31"]} lab="ept:185" />
+
+<ImportedLesson html={blocks["b32"]} />
+
+## 9. EPT Memory Type
+
+<ImportedLesson html={blocks["b33"]} />
+
+### 9.1 Leaf Memory Type
+
+<ImportedLesson html={blocks["b34"]} />
+
+### 9.2 Ignore PAT
+
+<ImportedLesson html={blocks["b35"]} />
+
+## 10. EPT Large Page와 Page Splitting
+
+### 10.1 EPT 페이지 크기
+
+<ImportedLesson html={blocks["b36"]} />
+
+### 10.2 Page Splitting이 필요한 이유
+
+<ImportedLesson html={blocks["b37"]} />
+
+### 인터랙티브 시뮬레이션 ④ — 2 MiB EPT Page Splitting
+
+<ImportedLesson html={blocks["b38"]} lab="ept:223" />
+
+### 10.3 분할 전후의 엔트리 값
+
+<ImportedLesson html={blocks["b39"]} />
+
+## 11. EPT Accessed / Dirty Bits
+
+<ImportedLesson html={blocks["b40"]} />
+
+### 11.1 Accessed Bit
+
+<ImportedLesson html={blocks["b41"]} />
+
+### 11.2 Dirty Bit
+
+<ImportedLesson html={blocks["b42"]} />
+
+### 11.3 Guest Page Walk와 Dirty Bit의 특수 관계
+
+<ImportedLesson html={blocks["b43"]} />
+
+### 11.4 A/D 비트 초기화와 추적
+
+<ImportedLesson html={blocks["b44"]} />
+
+## 12. EPT Violation과 EPT Misconfiguration
+
+<ImportedLesson html={blocks["b45"]} />
+
+### 12.1 EPT Violation
+
+<ImportedLesson html={blocks["b46"]} />
+
+### 12.2 EPT Misconfiguration
+
+<ImportedLesson html={blocks["b47"]} />
+
+### 12.3 일반 Page Fault와 EPT Violation의 차이
+
+<ImportedLesson html={blocks["b48"]} />
+
+## 13. EPT Violation Exit Qualification
+
+<ImportedLesson html={blocks["b49"]} />
+
+### 13.1 관련 VMCS 필드
+
+<ImportedLesson html={blocks["b50"]} />
+
+### 13.2 Exit Qualification 비트 구조
+
+<ImportedLesson html={blocks["b51"]} />
+
+### 13.3 Exit Qualification 해석 예제
+
+#### 예제 A: 쓰기 금지 페이지에 쓰기 요청
+
+<ImportedLesson html={blocks["b52"]} />
+
+#### 예제 B: Guest Page Table Walk 중 Violation
+
+<ImportedLesson html={blocks["b53"]} />
+
+### 인터랙티브 시뮬레이션 ③ — EPT 접근 권한 검사
+
+<ImportedLesson html={blocks["b54"]} />
+
+<ImportedLesson html={blocks["b55"]} lab="ept:308" />
+
+### 13.4 하이퍼바이저의 일반적인 처리 흐름
+
+<ImportedLesson html={blocks["b56"]} />
+
+## 14. TLB와 Paging-Structure Cache
+
+<ImportedLesson html={blocks["b57"]} />
+
+### 14.1 Combined Translation
+
+<ImportedLesson html={blocks["b58"]} />
+
+### 14.2 Intel SDM의 캐시 분류
+
+<ImportedLesson html={blocks["b59"]} />
+
+## 15. VPID와 EPT의 관계
+
+<ImportedLesson html={blocks["b60"]} />
+
+### 15.1 PCID, VPID, EPTP 비교
+
+<ImportedLesson html={blocks["b61"]} />
+
+## 16. INVEPT와 INVVPID
+
+<ImportedLesson html={blocks["b62"]} />
+
+### 16.1 INVEPT
+
+<ImportedLesson html={blocks["b63"]} />
+
+### 16.2 INVVPID
+
+<ImportedLesson html={blocks["b64"]} />
+
+### 16.3 명령어별 차이
+
+<ImportedLesson html={blocks["b65"]} />
+
+### 16.4 INVEPT가 필요한 대표적인 상황
+
+<ImportedLesson html={blocks["b66"]} />
+
+### 인터랙티브 시뮬레이션 ⑤ — TLB, INVEPT, INVVPID
+
+<ImportedLesson html={blocks["b67"]} />
+
+<ImportedLesson html={blocks["b68"]} lab="ept:366" />
+
+<ImportedLesson html={blocks["b69"]} />
+
+## 17. MBEC(Mode-Based Execute Control)
+
+<ImportedLesson html={blocks["b70"]} />
+
+### 17.1 기본 EPT와 MBEC의 차이
+
+<ImportedLesson html={blocks["b71"]} />
+
+### 17.2 MBEC 실행 권한 실습
+
+<ImportedLesson html={blocks["b72"]} lab="ept:380" />
+
+<ImportedLesson html={blocks["b73"]} />
+
+## 18. 멀티코어 환경에서 EPT 변경과 캐시 일관성
+
+<ImportedLesson html={blocks["b74"]} />
+
+### 18.1 Cache Coherency와 TLB Coherency
+
+<ImportedLesson html={blocks["b75"]} />
+
+### 18.2 EPT Shootdown
+
+<ImportedLesson html={blocks["b76"]} />
+
+### 18.3 EPT 변경의 안전한 수명 관리
+
+<ImportedLesson html={blocks["b77"]} />
+
+## 19. EPT를 활용한 메모리 접근 관찰 및 디버깅
+
+<ImportedLesson html={blocks["b78"]} />
+
+### 19.1 관찰 방식의 비교
+
+<ImportedLesson html={blocks["b79"]} />
+
+### 19.2 정상적인 메모리 보호 디버깅 사례
+
+<ImportedLesson html={blocks["b80"]} />
+
+### 19.3 EPT 기반 디버깅의 한계
+
+<ImportedLesson html={blocks["b81"]} />
+
+## 20. Intel CPU별 EPT 지원 기능 확인
+
+<ImportedLesson html={blocks["b82"]} />
+
+### 20.1 주요 Capability MSR
+
+<ImportedLesson html={blocks["b83"]} />
+
+### 20.2 IA32_VMX_EPT_VPID_CAP
+
+<ImportedLesson html={blocks["b84"]} />
+
+### 20.3 Secondary Processor-Based VM-Execution Controls
+
+<ImportedLesson html={blocks["b85"]} />
+
+### 20.4 CPU 기능 확인 절차
+
+<ImportedLesson html={blocks["b86"]} />
+
+## 21. 하이퍼바이저의 EPT 관리 구조 설계
+
+<ImportedLesson html={blocks["b87"]} />
+
+## 22. 전체 동작 과정 종합
+
+<ImportedLesson html={blocks["b88"]} />
+
+## 23. 핵심 개념 정리
+
+<ImportedLesson html={blocks["b89"]} />
+
+<ImportedLesson html={blocks["b90"]} lab="ept:460" />
+
+<ImportedLesson html={blocks["b91"]} />
+
+## 24. Intel SDM 참고 문서 및 학습 범위
+
+<ImportedLesson html={blocks["b92"]} />
+
+### 최종적으로 기억해야 할 EPT의 본질
+
+<ImportedLesson html={blocks["b93"]} />

@@ -1,0 +1,467 @@
+---
+title: "Paging & Virtual Memory"
+description: "x86-64 가상 주소 공간, 페이지 테이블, TLB, 접근 권한과 페이지 폴트."
+date: "2026-12-09"
+category: "Computer Architecture"
+topic: "Memory Management"
+order: 10
+prerequisites: ["computer-architecture/x86-64-architecture/x86-64-cpu-internals"]
+related: []
+---
+
+import ImportedLesson from "@components/ImportedLesson.astro";
+import blocks from "../../../../data/knowledge-lessons/paging.json";
+
+## CPU 아키텍처와 운영체제 관점에서 이해하는 가상 메모리 시스템
+
+<ImportedLesson html={blocks["b0"]} />
+
+### 목차
+
+<ImportedLesson html={blocks["b1"]} />
+
+## Chapter 01. 물리 메모리와 가상 메모리
+
+### 1.1 물리 메모리(Physical Memory)
+
+<ImportedLesson html={blocks["b2"]} />
+
+### 1.2 가상 메모리(Virtual Memory)
+
+<ImportedLesson html={blocks["b3"]} />
+
+### 1.3 가상 메모리가 필요한 이유
+
+<ImportedLesson html={blocks["b4"]} />
+
+### 1.4 Page와 Page Frame
+
+<ImportedLesson html={blocks["b5"]} />
+
+## Chapter 02. MMU와 주소 변환
+
+### 2.1 MMU(Memory Management Unit)
+
+<ImportedLesson html={blocks["b6"]} />
+
+### 2.2 Effective, Linear, Physical Address의 차이
+
+<ImportedLesson html={blocks["b7"]} />
+
+### 2.3 CPU와 운영체제의 역할
+
+<ImportedLesson html={blocks["b8"]} />
+
+## Chapter 03. Canonical Address
+
+### 3.1 64비트 CPU가 64비트 전체 주소를 사용하지 않는 이유
+
+<ImportedLesson html={blocks["b9"]} />
+
+### 3.2 48-bit Canonical Address
+
+<ImportedLesson html={blocks["b10"]} />
+
+### 3.3 Non-Canonical Address에 접근하면?
+
+<ImportedLesson html={blocks["b11"]} />
+
+### 3.4 실제 물리 주소 비트 수
+
+<ImportedLesson html={blocks["b12"]} />
+
+## Chapter 04. Paging 관련 Control Registers와 MSR
+
+<ImportedLesson html={blocks["b13"]} />
+
+### 4.1 CR0
+
+<ImportedLesson html={blocks["b14"]} />
+
+#### PG (Paging)
+
+<ImportedLesson html={blocks["b15"]} />
+
+#### WP (Write Protect)
+
+<ImportedLesson html={blocks["b16"]} />
+
+### 4.2 CR2 — Page Fault Linear Address
+
+<ImportedLesson html={blocks["b17"]} />
+
+### 4.3 CR3 — Page Table Root
+
+<ImportedLesson html={blocks["b18"]} />
+
+### 4.4 CR4
+
+<ImportedLesson html={blocks["b19"]} />
+
+### 4.5 IA32_EFER
+
+<ImportedLesson html={blocks["b20"]} />
+
+### 4.6 4단계 페이징 활성화에 필요한 상태
+
+<ImportedLesson html={blocks["b21"]} />
+
+## Chapter 05. 페이지 테이블의 계층 구조
+
+### 5.1 단일 페이지 테이블을 사용하지 않는 이유
+
+<ImportedLesson html={blocks["b22"]} />
+
+### 5.2 4단계 페이지 테이블
+
+<ImportedLesson html={blocks["b23"]} />
+
+### 5.3 페이지 테이블 계층 구조 SVG
+
+<ImportedLesson html={blocks["b24"]} />
+
+### 5.4 각 테이블이 담당하는 주소 범위
+
+<ImportedLesson html={blocks["b25"]} />
+
+## Chapter 06. Page Table Entry의 비트 구조
+
+<ImportedLesson html={blocks["b26"]} />
+
+### 6.1 PTE 비트 필드 SVG
+
+<ImportedLesson html={blocks["b27"]} />
+
+### 6.2 엔트리 비트의 의미
+
+<ImportedLesson html={blocks["b28"]} />
+
+### 6.3 PML4E, PDPTE, PDE, PTE의 차이
+
+<ImportedLesson html={blocks["b29"]} />
+
+### 6.4 Present Bit
+
+<ImportedLesson html={blocks["b30"]} />
+
+### 6.5 Accessed Bit
+
+<ImportedLesson html={blocks["b31"]} />
+
+### 6.6 Dirty Bit
+
+<ImportedLesson html={blocks["b32"]} />
+
+### 6.7 PTE 값 직접 해석하기
+
+<ImportedLesson html={blocks["b33"]} />
+
+## Chapter 07. 메모리 접근 권한과 보호
+
+### 7.1 Read/Write Bit
+
+<ImportedLesson html={blocks["b34"]} />
+
+### 7.2 User/Supervisor Bit
+
+<ImportedLesson html={blocks["b35"]} />
+
+### 7.3 NX(No Execute)
+
+<ImportedLesson html={blocks["b36"]} />
+
+### 7.4 계층 전체의 권한 검사
+
+<ImportedLesson html={blocks["b37"]} />
+
+### 7.5 SMEP와 SMAP
+
+<ImportedLesson html={blocks["b38"]} />
+
+## Chapter 08. Page Table Walk 실제 계산
+
+<ImportedLesson html={blocks["b39"]} />
+
+### 8.1 실습 조건
+
+<ImportedLesson html={blocks["b40"]} />
+
+### 8.2 가상 주소 비트 분해
+
+<ImportedLesson html={blocks["b41"]} />
+
+### 8.3 실습용 물리 메모리 구성
+
+<ImportedLesson html={blocks["b42"]} />
+
+### 8.4 Step 1 — PML4E 조회
+
+<ImportedLesson html={blocks["b43"]} />
+
+### 8.5 Step 2 — PDPTE 조회
+
+<ImportedLesson html={blocks["b44"]} />
+
+### 8.6 Step 3 — PDE 조회
+
+<ImportedLesson html={blocks["b45"]} />
+
+### 8.7 Step 4 — PTE 조회
+
+<ImportedLesson html={blocks["b46"]} />
+
+### 8.8 Step 5 — 최종 물리 주소 계산
+
+<ImportedLesson html={blocks["b47"]} />
+
+### 8.9 PFN과 Page Offset
+
+<ImportedLesson html={blocks["b48"]} />
+
+## Chapter 09. 4 KiB, 2 MiB, 1 GiB Page
+
+### 9.1 Huge Page와 Large Page
+
+<ImportedLesson html={blocks["b49"]} />
+
+### 9.2 2 MiB 페이지 주소 변환
+
+<ImportedLesson html={blocks["b50"]} />
+
+### 9.3 1 GiB 페이지 주소 변환
+
+<ImportedLesson html={blocks["b51"]} />
+
+### 9.4 대형 페이지의 장점과 단점
+
+<ImportedLesson html={blocks["b52"]} />
+
+## Chapter 10. 인터랙티브 가상 주소 변환 시뮬레이터
+
+<ImportedLesson html={blocks["b53"]} />
+
+<ImportedLesson html={blocks["b54"]} lab="paging:331" />
+
+#### 시뮬레이터 실습 과제
+
+<ImportedLesson html={blocks["b55"]} />
+
+## Chapter 11. TLB, PCID 및 주소 변환 캐시
+
+### 11.1 매번 Page Table Walk를 수행하면 발생하는 문제
+
+<ImportedLesson html={blocks["b56"]} />
+
+### 11.2 TLB(Translation Lookaside Buffer)
+
+<ImportedLesson html={blocks["b57"]} />
+
+#### TLB Miss와 Page Fault는 다르다
+
+<ImportedLesson html={blocks["b58"]} />
+
+### 11.3 TLB의 계층 구조
+
+<ImportedLesson html={blocks["b59"]} />
+
+### 11.4 일반 CPU Cache와 TLB의 차이
+
+<ImportedLesson html={blocks["b60"]} />
+
+### 11.5 PCID(Process Context Identifier)
+
+<ImportedLesson html={blocks["b61"]} />
+
+### 11.6 CR3 변경과 TLB 무효화
+
+<ImportedLesson html={blocks["b62"]} />
+
+### 11.7 Global Page
+
+<ImportedLesson html={blocks["b63"]} />
+
+### 11.8 INVLPG
+
+<ImportedLesson html={blocks["b64"]} />
+
+#### INVPCID
+
+<ImportedLesson html={blocks["b65"]} />
+
+### 11.9 TLB Shootdown
+
+<ImportedLesson html={blocks["b66"]} />
+
+## Chapter 12. Page Fault와 Page Fault Error Code
+
+### 12.1 Page Fault란?
+
+<ImportedLesson html={blocks["b67"]} />
+
+### 12.2 Page Fault 처리 흐름
+
+<ImportedLesson html={blocks["b68"]} />
+
+### 12.3 Page Fault Error Code
+
+<ImportedLesson html={blocks["b69"]} />
+
+### 12.4 실제 Error Code 해석
+
+#### 예제 1. User Mode에서 미매핑 주소 읽기
+
+<ImportedLesson html={blocks["b70"]} />
+
+#### 예제 2. User Mode에서 읽기 전용 페이지에 쓰기
+
+<ImportedLesson html={blocks["b71"]} />
+
+#### 예제 3. User Mode에서 Supervisor 페이지 읽기
+
+<ImportedLesson html={blocks["b72"]} />
+
+#### 예제 4. User Mode에서 NX 페이지 실행
+
+<ImportedLesson html={blocks["b73"]} />
+
+#### 예제 5. Supervisor Mode에서 읽기 전용 페이지에 쓰기
+
+<ImportedLesson html={blocks["b74"]} />
+
+### 12.5 대표적인 Error Code 종합
+
+<ImportedLesson html={blocks["b75"]} />
+
+## Chapter 13. 인터랙티브 Page Permission & Page Fault 시뮬레이터
+
+<ImportedLesson html={blocks["b76"]} />
+
+<ImportedLesson html={blocks["b77"]} lab="paging:451" />
+
+### 13.1 권장 실습 순서
+
+<ImportedLesson html={blocks["b78"]} />
+
+## Chapter 14. 운영체제의 가상 메모리 관리 정책
+
+<ImportedLesson html={blocks["b79"]} />
+
+### 14.1 가상 메모리 영역과 페이지 테이블의 차이
+
+<ImportedLesson html={blocks["b80"]} />
+
+### 14.2 Demand Paging
+
+<ImportedLesson html={blocks["b81"]} />
+
+### 14.3 Minor Fault와 Major Fault
+
+<ImportedLesson html={blocks["b82"]} />
+
+### 14.4 Copy-on-Write (CoW)
+
+<ImportedLesson html={blocks["b83"]} />
+
+#### CPU는 Copy-on-Write를 알고 있는가?
+
+<ImportedLesson html={blocks["b84"]} />
+
+### 14.5 Shared Memory
+
+<ImportedLesson html={blocks["b85"]} />
+
+### 14.6 CoW와 Shared Memory 비교
+
+<ImportedLesson html={blocks["b86"]} />
+
+### 14.7 Swapping과 파일 매핑
+
+<ImportedLesson html={blocks["b87"]} />
+
+## Chapter 15. 프로세스별 가상 주소 공간과 Context Switching
+
+### 15.1 프로세스별 페이지 테이블
+
+<ImportedLesson html={blocks["b88"]} />
+
+### 15.2 일반적인 프로세스의 가상 주소 공간
+
+<ImportedLesson html={blocks["b89"]} />
+
+### 15.3 Context Switching 과정
+
+<ImportedLesson html={blocks["b90"]} />
+
+### 15.4 프로세스 전환과 스레드 전환의 차이
+
+<ImportedLesson html={blocks["b91"]} />
+
+### 15.5 System Call과 CR3 변경
+
+<ImportedLesson html={blocks["b92"]} />
+
+### 15.6 Logical Processor와 CR3
+
+<ImportedLesson html={blocks["b93"]} />
+
+## Chapter 16. 5-Level Paging
+
+### 16.1 5단계 페이징의 등장
+
+<ImportedLesson html={blocks["b94"]} />
+
+### 16.2 4단계와 5단계 주소 구조 비교
+
+<ImportedLesson html={blocks["b95"]} />
+
+### 16.3 57-bit Canonical Address
+
+<ImportedLesson html={blocks["b96"]} />
+
+### 16.4 활성화 조건
+
+<ImportedLesson html={blocks["b97"]} />
+
+### 16.5 Linux 페이지 테이블 명칭
+
+<ImportedLesson html={blocks["b98"]} />
+
+### 16.6 CPUID를 이용한 페이징 기능 확인
+
+<ImportedLesson html={blocks["b99"]} />
+
+## Chapter 17. 전체 동작 종합 정리
+
+### 17.1 명령어 실행에서 실제 메모리 접근까지
+
+<ImportedLesson html={blocks["b100"]} />
+
+### 17.2 CPU 하드웨어와 운영체제 정책의 최종 구분
+
+<ImportedLesson html={blocks["b101"]} />
+
+### 17.3 반드시 기억해야 할 상수
+
+<ImportedLesson html={blocks["b102"]} />
+
+### 17.4 핵심 공식 모음
+
+<ImportedLesson html={blocks["b103"]} />
+
+## Chapter 18. 복습 문제
+
+<ImportedLesson html={blocks["b104"]} lab="paging:612" />
+
+<ImportedLesson html={blocks["b105"]} />
+
+## 참고 기술 문서
+
+<ImportedLesson html={blocks["b106"]} />
+
+#### 실습 및 설명의 범위
+
+<ImportedLesson html={blocks["b107"]} />
+
+### 최종 핵심 개념
+
+<ImportedLesson html={blocks["b108"]} />

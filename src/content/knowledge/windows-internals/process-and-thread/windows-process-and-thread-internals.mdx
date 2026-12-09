@@ -1,0 +1,383 @@
+---
+title: "Windows Process & Thread Internals"
+description: "EPROCESS, ETHREAD, PEB, TEB, 스케줄링, 컨텍스트 스위칭과 모듈 로딩."
+date: "2026-12-09"
+category: "Windows Internals"
+topic: "Process & Thread"
+order: 10
+prerequisites: ["windows-internals/kernel-internals/windows-kernel-architecture"]
+related: ["computer-architecture/memory-management/paging-and-virtual-memory"]
+---
+
+import ImportedLesson from "@components/ImportedLesson.astro";
+import blocks from "../../../../data/knowledge-lessons/windows-process.json";
+
+## 프로세스와 스레드의 내부 구조 및 실행 원리
+
+<ImportedLesson html={blocks["b0"]} />
+
+### 목차
+
+<ImportedLesson html={blocks["b1"]} />
+
+## 1장. Process와 Thread의 본질
+
+### 1.1 Process란 무엇인가?
+
+<ImportedLesson html={blocks["b2"]} />
+
+### 1.2 Thread란 무엇인가?
+
+<ImportedLesson html={blocks["b3"]} />
+
+### 1.3 Process와 Thread 비교
+
+<ImportedLesson html={blocks["b4"]} />
+
+### 1.4 EXE, Process, Thread, CPU의 관계
+
+<ImportedLesson html={blocks["b5"]} />
+
+## 2장. Windows 프로세스 생성 과정
+
+### 2.1 CreateProcess와 NtCreateUserProcess의 관계
+
+<ImportedLesson html={blocks["b6"]} />
+
+### 2.2 프로세스 생성의 전체 단계
+
+<ImportedLesson html={blocks["b7"]} />
+
+## 3장. EPROCESS와 KPROCESS
+
+### 3.1 Windows NT의 Executive와 Kernel
+
+<ImportedLesson html={blocks["b8"]} />
+
+### 3.2 EPROCESS — Executive Process
+
+<ImportedLesson html={blocks["b9"]} />
+
+### 3.3 KPROCESS — Kernel Process
+
+<ImportedLesson html={blocks["b10"]} />
+
+## 4장. ETHREAD와 KTHREAD
+
+### 4.1 ETHREAD — Executive Thread
+
+<ImportedLesson html={blocks["b11"]} />
+
+### 4.2 KTHREAD — Kernel Thread
+
+<ImportedLesson html={blocks["b12"]} />
+
+### 4.3 왜 구조체를 분리했는가?
+
+<ImportedLesson html={blocks["b13"]} />
+
+## 5장. PEB와 TEB
+
+### 5.1 PEB — Process Environment Block
+
+<ImportedLesson html={blocks["b14"]} />
+
+### 5.2 TEB — Thread Environment Block
+
+<ImportedLesson html={blocks["b15"]} />
+
+### 5.3 전체 내부 구조체 관계도
+
+<ImportedLesson html={blocks["b16"]} />
+
+### 5.4 인터랙티브 실습 ① — 프로세스 및 구조체 탐색
+
+<ImportedLesson html={blocks["b17"]} />
+
+<ImportedLesson html={blocks["b18"]} lab="windows-process:93" />
+
+<ImportedLesson html={blocks["b19"]} />
+
+## 6장. PID, TID와 ActiveProcessLinks
+
+### 6.1 PID와 TID
+
+<ImportedLesson html={blocks["b20"]} />
+
+### 6.2 ActiveProcessLinks
+
+<ImportedLesson html={blocks["b21"]} />
+
+## 7장. 프로세스별 가상 주소 공간과 CR3
+
+### 7.1 Virtual Address Space
+
+<ImportedLesson html={blocks["b22"]} />
+
+### 7.2 프로세스의 가상 메모리 구성
+
+<ImportedLesson html={blocks["b23"]} />
+
+### 7.3 DirectoryTableBase와 CR3
+
+<ImportedLesson html={blocks["b24"]} />
+
+### 7.4 UserDirectoryTableBase와 KVA Shadow
+
+<ImportedLesson html={blocks["b25"]} />
+
+### 7.5 CR3와 TLB, PCID
+
+<ImportedLesson html={blocks["b26"]} />
+
+## 8장. Thread Environment, TLS와 Stack
+
+### 8.1 Windows x64에서 TEB에 접근하는 원리
+
+<ImportedLesson html={blocks["b27"]} />
+
+### 8.2 Thread Local Storage(TLS)
+
+<ImportedLesson html={blocks["b28"]} />
+
+### 8.3 User Stack과 Kernel Stack
+
+<ImportedLesson html={blocks["b29"]} />
+
+## 9장. Thread Context와 Trap Frame
+
+### 9.1 Thread Context란?
+
+<ImportedLesson html={blocks["b30"]} />
+
+### 9.2 Trap Frame
+
+<ImportedLesson html={blocks["b31"]} />
+
+### 9.3 CONTEXT, Trap Frame, Switch Frame의 차이
+
+<ImportedLesson html={blocks["b32"]} />
+
+## 10장. Context Switching
+
+### 10.1 Context Switching이 필요한 이유
+
+<ImportedLesson html={blocks["b33"]} />
+
+### 10.2 같은 프로세스와 다른 프로세스의 문맥 전환
+
+<ImportedLesson html={blocks["b34"]} />
+
+### 10.3 인터랙티브 실습 ② — CPU Context Switching
+
+<ImportedLesson html={blocks["b35"]} />
+
+<ImportedLesson html={blocks["b36"]} lab="windows-process:212" />
+
+#### 실습 결과 해석
+
+<ImportedLesson html={blocks["b37"]} />
+
+### 10.4 인터랙티브 실습 ③ — 멀티스레드의 주소 공간 공유
+
+<ImportedLesson html={blocks["b38"]} />
+
+<ImportedLesson html={blocks["b39"]} lab="windows-process:221" />
+
+### 10.5 스레드별 메모리는 정말 독립적인가?
+
+<ImportedLesson html={blocks["b40"]} />
+
+### 10.6 Race Condition과 메모리 공유
+
+<ImportedLesson html={blocks["b41"]} />
+
+## 11장. Windows Scheduler
+
+### 11.1 스케줄러의 역할
+
+<ImportedLesson html={blocks["b42"]} />
+
+### 11.2 Thread Priority
+
+<ImportedLesson html={blocks["b43"]} />
+
+### 11.3 스레드의 Scheduling State
+
+<ImportedLesson html={blocks["b44"]} />
+
+### 11.4 스케줄링 예시
+
+<ImportedLesson html={blocks["b45"]} />
+
+### 11.5 멀티코어와 프로세서별 실행 상태
+
+<ImportedLesson html={blocks["b46"]} />
+
+## 12장. Process Handle과 Windows Object Manager
+
+### 12.1 Windows Object Manager란?
+
+<ImportedLesson html={blocks["b47"]} />
+
+### 12.2 Handle이란 무엇인가?
+
+<ImportedLesson html={blocks["b48"]} />
+
+### 12.3 Handle Table
+
+<ImportedLesson html={blocks["b49"]} />
+
+### 12.4 Handle을 사용했을 때의 내부 처리
+
+<ImportedLesson html={blocks["b50"]} />
+
+### 12.5 Handle Count와 Reference Count
+
+<ImportedLesson html={blocks["b51"]} />
+
+## 13장. Access Token과 프로세스 권한
+
+### 13.1 Access Token
+
+<ImportedLesson html={blocks["b52"]} />
+
+### 13.2 Primary Token과 Impersonation Token
+
+<ImportedLesson html={blocks["b53"]} />
+
+### 13.3 접근 권한 검사의 전체 관계
+
+<ImportedLesson html={blocks["b54"]} />
+
+## 14장. PEB_LDR_DATA와 DLL 로딩
+
+### 14.1 Windows Loader의 역할
+
+<ImportedLesson html={blocks["b55"]} />
+
+### 14.2 PEB_LDR_DATA
+
+<ImportedLesson html={blocks["b56"]} />
+
+### 14.3 LDR_DATA_TABLE_ENTRY
+
+<ImportedLesson html={blocks["b57"]} />
+
+### 14.4 PE Image Mapping
+
+<ImportedLesson html={blocks["b58"]} />
+
+### 14.5 DLL 로딩의 전체 과정
+
+<ImportedLesson html={blocks["b59"]} />
+
+### 14.6 인터랙티브 실습 ④ — DLL Loader Simulator
+
+<ImportedLesson html={blocks["b60"]} />
+
+<ImportedLesson html={blocks["b61"]} lab="windows-process:352" />
+
+### 14.7 Image Mapping과 물리 메모리
+
+<ImportedLesson html={blocks["b62"]} />
+
+### 14.8 Loader Lock과 DLL 수명
+
+<ImportedLesson html={blocks["b63"]} />
+
+## 15장. Process 종료와 Thread 종료
+
+### 15.1 Thread 종료
+
+<ImportedLesson html={blocks["b64"]} />
+
+### 15.2 Process 종료
+
+<ImportedLesson html={blocks["b65"]} />
+
+### 15.3 ExitProcess와 TerminateProcess
+
+<ImportedLesson html={blocks["b66"]} />
+
+### 15.4 왜 종료된 프로세스 객체가 남아 있는가?
+
+<ImportedLesson html={blocks["b67"]} />
+
+## 16장. Windows Internals 분석 방법
+
+### 16.1 User Mode와 Kernel Mode에서 관리되는 정보
+
+<ImportedLesson html={blocks["b68"]} />
+
+### 16.2 심화 개념 — Owning Process와 Attached Process
+
+<ImportedLesson html={blocks["b69"]} />
+
+### 16.3 내부 구조체의 오프셋을 하드코딩하면 안 되는 이유
+
+<ImportedLesson html={blocks["b70"]} />
+
+### 16.4 WinDbg와 Microsoft Public Symbols
+
+<ImportedLesson html={blocks["b71"]} />
+
+### 16.5 내부 구조체 타입 확인
+
+<ImportedLesson html={blocks["b72"]} />
+
+### 16.6 커널 모드에서 프로세스와 스레드 분석
+
+<ImportedLesson html={blocks["b73"]} />
+
+### 16.7 PEB와 TEB 분석
+
+<ImportedLesson html={blocks["b74"]} />
+
+### 16.8 CR3와 페이지 테이블 확인
+
+<ImportedLesson html={blocks["b75"]} />
+
+### 16.9 User-mode WinDbg 실습
+
+<ImportedLesson html={blocks["b76"]} />
+
+### 16.10 드라이버 개발에서는 문서화된 API 사용
+
+<ImportedLesson html={blocks["b77"]} />
+
+## 17장. 전체 실행 메커니즘 정리
+
+### 17.1 모든 구성 요소를 하나로 연결하기
+
+<ImportedLesson html={blocks["b78"]} />
+
+### 17.2 CPU에서 명령어 하나가 실행되기까지
+
+<ImportedLesson html={blocks["b79"]} />
+
+### 17.3 반드시 기억해야 할 핵심 관계
+
+<ImportedLesson html={blocks["b80"]} />
+
+## 18장. 이해도 확인
+
+<ImportedLesson html={blocks["b81"]} />
+
+<ImportedLesson html={blocks["b82"]} lab="windows-process:478" />
+
+<ImportedLesson html={blocks["b83"]} />
+
+## 참고 자료 및 권장 학습 순서
+
+### 공식 기술 자료
+
+<ImportedLesson html={blocks["b84"]} />
+
+### 권장 기술 서적
+
+<ImportedLesson html={blocks["b85"]} />
+
+### 심화 학습 로드맵
+
+<ImportedLesson html={blocks["b86"]} />

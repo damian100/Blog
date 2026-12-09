@@ -1,0 +1,459 @@
+---
+title: "Windows Kernel Architecture"
+description: "NT 커널과 Executive, 시스템 콜, IRQL, 인터럽트, I/O 및 드라이버 아키텍처."
+date: "2026-12-09"
+category: "Windows Internals"
+topic: "Kernel Internals"
+order: 10
+prerequisites: ["computer-architecture/x86-64-architecture/x86-64-cpu-internals","computer-architecture/memory-management/paging-and-virtual-memory"]
+related: []
+---
+
+import ImportedLesson from "@components/ImportedLesson.astro";
+import blocks from "../../../../data/knowledge-lessons/windows-kernel.json";
+
+<ImportedLesson html={blocks["b0"]} />
+
+## PART 1. Windows NT의 전체 아키텍처
+
+### 1. Windows NT Architecture
+
+<ImportedLesson html={blocks["b1"]} />
+
+#### 1.1 전체 시스템 구조
+
+<ImportedLesson html={blocks["b2"]} />
+
+### 2. User Mode와 Kernel Mode
+
+<ImportedLesson html={blocks["b3"]} />
+
+#### 2.1 권한은 CPU가 강제한다
+
+<ImportedLesson html={blocks["b4"]} />
+
+#### 2.2 실행 모드와 주소 공간은 다른 개념이다
+
+<ImportedLesson html={blocks["b5"]} />
+
+### 3. Windows Executive와 NT Kernel
+
+<ImportedLesson html={blocks["b6"]} />
+
+#### 3.1 Executive의 주요 구성 요소
+
+<ImportedLesson html={blocks["b7"]} />
+
+#### 3.2 Executive와 Kernel의 협력
+
+<ImportedLesson html={blocks["b8"]} />
+
+### 4. ntoskrnl.exe
+
+<ImportedLesson html={blocks["b9"]} />
+
+### 5. HAL(Hardware Abstraction Layer)
+
+<ImportedLesson html={blocks["b10"]} />
+
+## PART 2. Native API와 System Call
+
+### 6. ntdll.dll의 역할
+
+<ImportedLesson html={blocks["b11"]} />
+
+### 7. Win32 API와 Native API의 관계
+
+<ImportedLesson html={blocks["b12"]} />
+
+#### 7.1 Nt와 Zw의 차이
+
+<ImportedLesson html={blocks["b13"]} />
+
+### 8. SYSCALL / SYSRET 기반 시스템 콜
+
+<ImportedLesson html={blocks["b14"]} />
+
+#### 8.1 관련 MSR
+
+<ImportedLesson html={blocks["b15"]} />
+
+#### 8.2 System Call Stub
+
+<ImportedLesson html={blocks["b16"]} />
+
+#### 8.3 CPU가 직접 수행하는 작업
+
+<ImportedLesson html={blocks["b17"]} />
+
+#### 8.4 Windows 커널 진입 코드
+
+<ImportedLesson html={blocks["b18"]} />
+
+### 9. 인터랙티브 시뮬레이션 ① — 시스템 콜 전환
+
+<ImportedLesson html={blocks["b19"]} />
+
+<ImportedLesson html={blocks["b20"]} lab="windows-kernel:104" />
+
+### 10. System Service Dispatch
+
+<ImportedLesson html={blocks["b21"]} />
+
+## PART 3. Interrupt, Exception, IRQL
+
+### 11. Interrupt와 Exception
+
+<ImportedLesson html={blocks["b22"]} />
+
+#### 11.1 Interrupt
+
+<ImportedLesson html={blocks["b23"]} />
+
+#### 11.2 Exception
+
+<ImportedLesson html={blocks["b24"]} />
+
+#### 11.3 IDT(Interrupt Descriptor Table)
+
+<ImportedLesson html={blocks["b25"]} />
+
+### 12. IRQL(Interrupt Request Level)
+
+<ImportedLesson html={blocks["b26"]} />
+
+#### 12.1 Windows x64의 대표적인 IRQL
+
+<ImportedLesson html={blocks["b27"]} />
+
+#### 12.2 IRQL이 높아지면 무엇이 달라지는가?
+
+<ImportedLesson html={blocks["b28"]} />
+
+#### 12.3 CR8과 IRQL의 관계
+
+<ImportedLesson html={blocks["b29"]} />
+
+### 13. CPU Privilege Ring과 IRQL의 차이
+
+<ImportedLesson html={blocks["b30"]} />
+
+#### 실제 사례
+
+<ImportedLesson html={blocks["b31"]} />
+
+### 14. 인터랙티브 시뮬레이션 ② — IRQL별 작업 가능 여부
+
+<ImportedLesson html={blocks["b32"]} />
+
+<ImportedLesson html={blocks["b33"]} lab="windows-kernel:164" />
+
+<ImportedLesson html={blocks["b34"]} />
+
+### 15. ISR, DPC, APC
+
+<ImportedLesson html={blocks["b35"]} />
+
+#### 15.1 ISR(Interrupt Service Routine)
+
+<ImportedLesson html={blocks["b36"]} />
+
+#### 15.2 DPC(Deferred Procedure Call)
+
+<ImportedLesson html={blocks["b37"]} />
+
+#### 15.3 APC(Asynchronous Procedure Call)
+
+<ImportedLesson html={blocks["b38"]} />
+
+#### 15.4 ISR, DPC, APC, Worker Thread 비교
+
+<ImportedLesson html={blocks["b39"]} />
+
+### 16. 인터랙티브 시뮬레이션 ③ — 하드웨어 인터럽트 처리
+
+<ImportedLesson html={blocks["b40"]} />
+
+<ImportedLesson html={blocks["b41"]} lab="windows-kernel:193" />
+
+<ImportedLesson html={blocks["b42"]} />
+
+## PART 4. Kernel Dispatcher와 Synchronization
+
+### 17. Kernel Dispatcher
+
+<ImportedLesson html={blocks["b43"]} />
+
+#### 17.1 스레드 상태 전환
+
+<ImportedLesson html={blocks["b44"]} />
+
+#### 17.2 Dispatcher Object
+
+<ImportedLesson html={blocks["b45"]} />
+
+### 18. 커널 동기화 메커니즘
+
+<ImportedLesson html={blocks["b46"]} />
+
+#### 18.1 Spinlock
+
+<ImportedLesson html={blocks["b47"]} />
+
+#### 18.2 Mutex
+
+<ImportedLesson html={blocks["b48"]} />
+
+#### 18.3 Semaphore
+
+<ImportedLesson html={blocks["b49"]} />
+
+#### 18.4 Event
+
+<ImportedLesson html={blocks["b50"]} />
+
+#### 18.5 동기화 객체 비교
+
+<ImportedLesson html={blocks["b51"]} />
+
+## PART 5. Windows Object Manager
+
+### 19. Object Manager의 역할
+
+<ImportedLesson html={blocks["b52"]} />
+
+#### 19.1 Object Header와 Object Body
+
+<ImportedLesson html={blocks["b53"]} />
+
+#### 19.2 Handle과 Object Pointer
+
+<ImportedLesson html={blocks["b54"]} />
+
+#### 19.3 Reference Count와 객체 수명
+
+<ImportedLesson html={blocks["b55"]} />
+
+#### 19.4 Object Namespace
+
+<ImportedLesson html={blocks["b56"]} />
+
+## PART 6. Windows I/O Manager와 Driver Architecture
+
+### 20. I/O Manager
+
+<ImportedLesson html={blocks["b57"]} />
+
+### 21. DRIVER_OBJECT와 DEVICE_OBJECT
+
+<ImportedLesson html={blocks["b58"]} />
+
+#### 21.1 DRIVER_OBJECT
+
+<ImportedLesson html={blocks["b59"]} />
+
+#### 21.2 DEVICE_OBJECT
+
+<ImportedLesson html={blocks["b60"]} />
+
+#### 21.3 Driver Object와 Device Object의 관계
+
+<ImportedLesson html={blocks["b61"]} />
+
+### 22. IRP(I/O Request Packet)
+
+<ImportedLesson html={blocks["b62"]} />
+
+#### 22.1 IRP의 논리적 구성
+
+<ImportedLesson html={blocks["b63"]} />
+
+#### 22.2 IO_STACK_LOCATION
+
+<ImportedLesson html={blocks["b64"]} />
+
+#### 22.3 Major Function Code
+
+<ImportedLesson html={blocks["b65"]} />
+
+### 23. IRP Dispatch Routine
+
+<ImportedLesson html={blocks["b66"]} />
+
+### 24. Windows Driver Stack
+
+<ImportedLesson html={blocks["b67"]} />
+
+### 25. IRP 전달과 완료 과정
+
+#### 25.1 하위 드라이버로 요청 전달
+
+<ImportedLesson html={blocks["b68"]} />
+
+#### 25.2 IRP 완료
+
+<ImportedLesson html={blocks["b69"]} />
+
+### 26. 인터랙티브 시뮬레이션 ④ — Driver Stack의 IRP 전달
+
+<ImportedLesson html={blocks["b70"]} />
+
+<ImportedLesson html={blocks["b71"]} lab="windows-kernel:339" />
+
+### 27. Buffered I/O, Direct I/O, Neither I/O
+
+<ImportedLesson html={blocks["b72"]} />
+
+#### 27.1 Buffered I/O
+
+<ImportedLesson html={blocks["b73"]} />
+
+#### 27.2 Direct I/O
+
+<ImportedLesson html={blocks["b74"]} />
+
+#### 27.3 Neither I/O
+
+<ImportedLesson html={blocks["b75"]} />
+
+#### 27.4 I/O 방식 비교
+
+<ImportedLesson html={blocks["b76"]} />
+
+## PART 7. 사용자 애플리케이션에서 하드웨어까지의 전체 흐름
+
+### 28. ReadFile의 End-to-End Execution
+
+<ImportedLesson html={blocks["b77"]} />
+
+### 28.1 전체 SVG 구조도
+
+<ImportedLesson html={blocks["b78"]} />
+
+### 28.2 단계별 상세 분석
+
+<ImportedLesson html={blocks["b79"]} />
+
+### 29. Cache Hit가 발생한 경우
+
+<ImportedLesson html={blocks["b80"]} />
+
+### 30. DeviceIoControl을 사용하는 경우
+
+<ImportedLesson html={blocks["b81"]} />
+
+## PART 8. BugCheck, Crash Dump, Kernel Debugging
+
+### 31. BugCheck
+
+<ImportedLesson html={blocks["b82"]} />
+
+#### 31.1 주요 BugCheck 코드
+
+<ImportedLesson html={blocks["b83"]} />
+
+#### 31.2 높은 IRQL에서 Page Fault가 발생하는 경우
+
+<ImportedLesson html={blocks["b84"]} />
+
+### 32. Crash Dump
+
+<ImportedLesson html={blocks["b85"]} />
+
+#### 32.1 Crash Dump의 종류
+
+<ImportedLesson html={blocks["b86"]} />
+
+### 33. WinDbg를 이용한 커널 장애 분석
+
+<ImportedLesson html={blocks["b87"]} />
+
+#### 33.1 Symbol의 중요성
+
+<ImportedLesson html={blocks["b88"]} />
+
+#### 33.2 기본 분석 명령어
+
+<ImportedLesson html={blocks["b89"]} />
+
+#### 33.3 커널 내부 자료구조 분석
+
+<ImportedLesson html={blocks["b90"]} />
+
+### 34. 실제 장애 분석 예제 — 0xD1
+
+<ImportedLesson html={blocks["b91"]} />
+
+### 35. Driver Verifier
+
+<ImportedLesson html={blocks["b92"]} />
+
+## PART 9. Windows Kernel Security Architecture
+
+### 36. 커널 보호 기술의 필요성
+
+<ImportedLesson html={blocks["b93"]} />
+
+### 37. PatchGuard(Kernel Patch Protection)
+
+<ImportedLesson html={blocks["b94"]} />
+
+### 38. Driver Signature Enforcement(DSE)
+
+<ImportedLesson html={blocks["b95"]} />
+
+### 39. VBS(Virtualization-Based Security)
+
+<ImportedLesson html={blocks["b96"]} />
+
+#### 39.1 Virtual Trust Level
+
+<ImportedLesson html={blocks["b97"]} />
+
+### 40. HVCI(Hypervisor-Protected Code Integrity)
+
+<ImportedLesson html={blocks["b98"]} />
+
+#### 40.1 W^X 원칙
+
+<ImportedLesson html={blocks["b99"]} />
+
+### 41. PatchGuard, DSE, VBS, HVCI 비교
+
+<ImportedLesson html={blocks["b100"]} />
+
+### 42. Ring, IRQL, VMX, VTL의 최종 비교
+
+<ImportedLesson html={blocks["b101"]} />
+
+## PART 10. Windows 커널 실전 학습
+
+### 43. WinDbg 기반 실습 순서
+
+<ImportedLesson html={blocks["b102"]} />
+
+### 44. 커널 함수 접두어를 활용한 리버싱
+
+<ImportedLesson html={blocks["b103"]} />
+
+### 45. 권장 학습 로드맵
+
+<ImportedLesson html={blocks["b104"]} />
+
+## PART 11. 핵심 개념 복습
+
+### 46. 이해도 점검
+
+<ImportedLesson html={blocks["b105"]} />
+
+<ImportedLesson html={blocks["b106"]} lab="windows-kernel:506" />
+
+<ImportedLesson html={blocks["b107"]} />
+
+## PART 12. 전체 핵심 구조 요약
+
+<ImportedLesson html={blocks["b108"]} />
+
+### 공식 참고 문서 및 권장 교재
+
+<ImportedLesson html={blocks["b109"]} />

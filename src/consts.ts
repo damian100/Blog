@@ -14,6 +14,7 @@ export const CATEGORIES = [
   "Virtualization",
   "Binary Analysis",
   "Infrastructure",
+  "Computer Architecture",
 ] as const;
 
 export type Category = typeof CATEGORIES[number];

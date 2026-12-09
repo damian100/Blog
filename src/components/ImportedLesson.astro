@@ -1,0 +1,24 @@
+---
+import "../styles/imported-lesson.css";
+interface Props { html: string; lab?: string }
+const { html, lab } = Astro.props;
+---
+<div class:list={["imported-lesson", lab && "lesson-interactive"]} data-study-lab={lab}>
+  <Fragment set:html={html} />
+  {lab && <p class="lesson-fallback" data-lab-note role="status">교육용 실습의 초기 화면입니다. JavaScript를 사용할 수 있으면 직접 조작할 수 있습니다.</p>}
+</div>
+<script>
+  import { mountStudyLab } from "../lib/study-lab.mjs";
+  const modules = import.meta.glob("../data/knowledge-lessons/*-labs.mjs");
+  for (const root of document.querySelectorAll<HTMLElement>("[data-study-lab]")) {
+    const [slug, index] = (root.dataset.studyLab || "").split(":");
+    const load = modules["../data/knowledge-lessons/" + slug + "-labs.mjs"];
+    if (load) load().then((module) => {
+      const { draw } = module as { draw: (index: number, api: any) => any };
+      mountStudyLab(root, Number(index), draw);
+    }).catch(() => {
+      const note = root.querySelector("[data-lab-note]");
+      if (note) note.textContent = "실습을 불러오지 못했습니다. 아래의 원본 초기 화면과 본문을 참고하세요.";
+    });
+  }
+</script>

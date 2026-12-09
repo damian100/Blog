@@ -1,0 +1,519 @@
+---
+title: "Windows Memory Management"
+description: "VAD, PFN Database, Working Set, 페이지 폴트, 메모리 보호와 COW."
+date: "2026-12-09"
+category: "Windows Internals"
+topic: "Memory Management"
+order: 10
+prerequisites: ["computer-architecture/memory-management/paging-and-virtual-memory","windows-internals/kernel-internals/windows-kernel-architecture"]
+related: ["windows-internals/process-and-thread/windows-process-and-thread-internals"]
+---
+
+import ImportedLesson from "@components/ImportedLesson.astro";
+import blocks from "../../../../data/knowledge-lessons/windows-memory.json";
+
+<ImportedLesson html={blocks["b0"]} />
+
+## 목차
+
+<ImportedLesson html={blocks["b1"]} />
+
+## 1. Windows Memory Manager
+
+### 1.1 Memory Manager란?
+
+<ImportedLesson html={blocks["b2"]} />
+
+### 1.2 전체 아키텍처
+
+<ImportedLesson html={blocks["b3"]} />
+
+### 1.3 CPU와 Windows의 역할 구분
+
+<ImportedLesson html={blocks["b4"]} />
+
+## 2. User Virtual Address Space와 System Virtual Address Space
+
+### 2.1 Windows x64의 가상 주소 공간
+
+<ImportedLesson html={blocks["b5"]} />
+
+### 2.2 User Virtual Address Space
+
+<ImportedLesson html={blocks["b6"]} />
+
+### 2.3 System Virtual Address Space
+
+<ImportedLesson html={blocks["b7"]} />
+
+## 3. Virtual Address Descriptor(VAD)
+
+### 3.1 VAD가 필요한 이유
+
+<ImportedLesson html={blocks["b8"]} />
+
+### 3.2 VAD가 관리하는 정보
+
+<ImportedLesson html={blocks["b9"]} />
+
+### 3.3 VAD Tree
+
+<ImportedLesson html={blocks["b10"]} />
+
+### 3.4 VAD와 PTE의 차이
+
+<ImportedLesson html={blocks["b11"]} />
+
+## 4. Reserve와 Commit
+
+### 4.1 가상 메모리의 세 가지 기본 상태
+
+<ImportedLesson html={blocks["b12"]} />
+
+#### Reserve
+
+<ImportedLesson html={blocks["b13"]} />
+
+#### Commit
+
+<ImportedLesson html={blocks["b14"]} />
+
+#### Decommit과 Release
+
+<ImportedLesson html={blocks["b15"]} />
+
+### 4.2 인터랙티브 시뮬레이션 ① — Reserve / Commit / Release
+
+<ImportedLesson html={blocks["b16"]} />
+
+<ImportedLesson html={blocks["b17"]} lab="windows-memory:85" />
+
+<ImportedLesson html={blocks["b18"]} />
+
+### 4.3 Allocation Granularity와 Page Size
+
+<ImportedLesson html={blocks["b19"]} />
+
+### 4.4 Win32 API에서 커널까지의 호출 구조
+
+<ImportedLesson html={blocks["b20"]} />
+
+## 5. Page Protection과 VirtualProtect
+
+### 5.1 Windows 메모리 보호 속성
+
+<ImportedLesson html={blocks["b21"]} />
+
+### 5.2 Hardware PTE와의 관계
+
+<ImportedLesson html={blocks["b22"]} />
+
+### 5.3 VirtualProtect
+
+<ImportedLesson html={blocks["b23"]} />
+
+### 5.4 인터랙티브 시뮬레이션 ② — 메모리 보호 속성
+
+<ImportedLesson html={blocks["b24"]} />
+
+<ImportedLesson html={blocks["b25"]} lab="windows-memory:115" />
+
+#### PAGE_GUARD
+
+<ImportedLesson html={blocks["b26"]} />
+
+## 6. Private Memory, Mapped Memory, Image Memory
+
+<ImportedLesson html={blocks["b27"]} />
+
+### 6.1 메모리 유형 비교
+
+<ImportedLesson html={blocks["b28"]} />
+
+### 6.2 Private Memory
+
+<ImportedLesson html={blocks["b29"]} />
+
+### 6.3 Mapped Memory
+
+<ImportedLesson html={blocks["b30"]} />
+
+### 6.4 Image Memory
+
+<ImportedLesson html={blocks["b31"]} />
+
+## 7. Section Object와 Memory Mapped File
+
+### 7.1 Section Object의 역할
+
+<ImportedLesson html={blocks["b32"]} />
+
+### 7.2 내부 자료구조의 관계
+
+<ImportedLesson html={blocks["b33"]} />
+
+### 7.3 PE Image의 메모리 매핑
+
+<ImportedLesson html={blocks["b34"]} />
+
+## 8. Working Set과 PFN Database
+
+### 8.1 Working Set
+
+<ImportedLesson html={blocks["b35"]} />
+
+### 8.2 Working Set 관련 자료구조
+
+<ImportedLesson html={blocks["b36"]} />
+
+### 8.3 PFN Database
+
+<ImportedLesson html={blocks["b37"]} />
+
+### 8.4 _MMPFN 구조체
+
+<ImportedLesson html={blocks["b38"]} />
+
+### 8.5 PFN Database의 메모리 비용
+
+<ImportedLesson html={blocks["b39"]} />
+
+## 9. 물리 페이지 상태와 Page List
+
+### 9.1 Windows가 물리 페이지를 분류하는 이유
+
+<ImportedLesson html={blocks["b40"]} />
+
+### 9.2 페이지의 일반적인 생명주기
+
+<ImportedLesson html={blocks["b41"]} />
+
+### 9.3 Standby List
+
+<ImportedLesson html={blocks["b42"]} />
+
+### 9.4 Modified List
+
+<ImportedLesson html={blocks["b43"]} />
+
+### 9.5 인터랙티브 시뮬레이션 ③ — Working Set과 물리 페이지 상태
+
+<ImportedLesson html={blocks["b44"]} />
+
+<ImportedLesson html={blocks["b45"]} lab="windows-memory:219" />
+
+<ImportedLesson html={blocks["b46"]} />
+
+## 10. Demand Paging과 Page Fault
+
+### 10.1 Page Fault는 반드시 오류를 의미하지 않는다
+
+<ImportedLesson html={blocks["b47"]} />
+
+### 10.2 CPU에서 Windows Page Fault Handler까지
+
+<ImportedLesson html={blocks["b48"]} />
+
+### 10.3 Demand Zero Page Fault
+
+<ImportedLesson html={blocks["b49"]} />
+
+#### 단계 1 — VirtualAlloc 호출
+
+<ImportedLesson html={blocks["b50"]} />
+
+#### 단계 2 — 최초 쓰기
+
+<ImportedLesson html={blocks["b51"]} />
+
+#### 단계 3 — Memory Manager 처리
+
+<ImportedLesson html={blocks["b52"]} />
+
+#### 단계 4 — 명령어 재실행
+
+<ImportedLesson html={blocks["b53"]} />
+
+#### 단계 5 — 두 번째 페이지 접근
+
+<ImportedLesson html={blocks["b54"]} />
+
+### 10.4 Soft Page Fault와 Hard Page Fault
+
+<ImportedLesson html={blocks["b55"]} />
+
+### 10.5 인터랙티브 시뮬레이션 ④ — Demand Paging과 Page Fault
+
+<ImportedLesson html={blocks["b56"]} />
+
+<ImportedLesson html={blocks["b57"]} lab="windows-memory:260" />
+
+<ImportedLesson html={blocks["b58"]} />
+
+## 11. Pagefile과 Commit Limit
+
+### 11.1 Pagefile의 목적
+
+<ImportedLesson html={blocks["b59"]} />
+
+### 11.2 Commit Charge와 Commit Limit
+
+<ImportedLesson html={blocks["b60"]} />
+
+#### Commit Limit 계산 실험
+
+<ImportedLesson html={blocks["b61"]} lab="windows-memory:275" />
+
+<ImportedLesson html={blocks["b62"]} />
+
+## 12. Prototype PTE와 Transition PTE
+
+### 12.1 Windows의 PTE는 하드웨어 PTE만 의미하지 않는다
+
+<ImportedLesson html={blocks["b63"]} />
+
+### 12.2 PTE 상태 비교
+
+<ImportedLesson html={blocks["b64"]} />
+
+### 12.3 Transition PTE
+
+<ImportedLesson html={blocks["b65"]} />
+
+### 12.4 Prototype PTE
+
+<ImportedLesson html={blocks["b66"]} />
+
+## 13. Copy-on-Write와 Shared Memory
+
+### 13.1 Copy-on-Write가 필요한 이유
+
+<ImportedLesson html={blocks["b67"]} />
+
+### 13.2 DLL 공유와 COW 발생 과정
+
+<ImportedLesson html={blocks["b68"]} />
+
+#### 초기 상태
+
+<ImportedLesson html={blocks["b69"]} />
+
+#### Process A에서 쓰기
+
+<ImportedLesson html={blocks["b70"]} />
+
+### 13.3 인터랙티브 시뮬레이션 ⑤ — Copy-on-Write
+
+<ImportedLesson html={blocks["b71"]} />
+
+<ImportedLesson html={blocks["b72"]} lab="windows-memory:327" />
+
+<ImportedLesson html={blocks["b73"]} />
+
+### 13.4 Shared Memory와 Copy-on-Write의 차이
+
+<ImportedLesson html={blocks["b74"]} />
+
+### 13.5 중요한 Windows 특성 — VirtualQuery와 COW
+
+<ImportedLesson html={blocks["b75"]} />
+
+## 14. Paged Pool과 Nonpaged Pool
+
+### 14.1 Kernel Pool
+
+<ImportedLesson html={blocks["b76"]} />
+
+### 14.2 Paged Pool
+
+<ImportedLesson html={blocks["b77"]} />
+
+### 14.3 Nonpaged Pool
+
+<ImportedLesson html={blocks["b78"]} />
+
+### 14.4 IRQL과 메모리 접근의 관계
+
+<ImportedLesson html={blocks["b79"]} />
+
+### 14.5 현대 Windows의 Pool API
+
+<ImportedLesson html={blocks["b80"]} />
+
+## 15. Memory Descriptor List(MDL)와 System PTE
+
+### 15.1 MDL이 필요한 이유
+
+<ImportedLesson html={blocks["b81"]} />
+
+### 15.2 MDL의 구조
+
+<ImportedLesson html={blocks["b82"]} />
+
+### 15.3 MDL과 Page Locking
+
+<ImportedLesson html={blocks["b83"]} />
+
+### 15.4 System PTE
+
+<ImportedLesson html={blocks["b84"]} />
+
+## 16. Large Page
+
+### 16.1 일반 페이지와 Large Page
+
+<ImportedLesson html={blocks["b85"]} />
+
+### 16.2 Windows에서 Large Page 할당
+
+<ImportedLesson html={blocks["b86"]} />
+
+### 16.3 Large Page의 장단점
+
+<ImportedLesson html={blocks["b87"]} />
+
+## 17. 메모리 압축과 메모리 회수
+
+### 17.1 전통적인 메모리 회수 방식
+
+<ImportedLesson html={blocks["b88"]} />
+
+### 17.2 Memory Compression
+
+<ImportedLesson html={blocks["b89"]} />
+
+### 17.3 Memory Compression과 CPU
+
+<ImportedLesson html={blocks["b90"]} />
+
+### 17.4 메모리 회수 과정
+
+<ImportedLesson html={blocks["b91"]} />
+
+## 18. KVA Shadow(KPTI)와 주소 공간 전환
+
+### 18.1 기존 Windows의 주소 공간 구조
+
+<ImportedLesson html={blocks["b92"]} />
+
+### 18.2 Meltdown과 KVA Shadow
+
+<ImportedLesson html={blocks["b93"]} />
+
+### 18.3 두 종류의 주소 공간
+
+<ImportedLesson html={blocks["b94"]} />
+
+### 18.4 DirectoryTableBase와 UserDirectoryTableBase
+
+<ImportedLesson html={blocks["b95"]} />
+
+### 18.5 시스템 콜과 CR3 전환
+
+<ImportedLesson html={blocks["b96"]} />
+
+## 19. DEP, ASLR, CFG 등 메모리 보호 기술
+
+<ImportedLesson html={blocks["b97"]} />
+
+### 19.1 보호 기술의 전체 관계
+
+<ImportedLesson html={blocks["b98"]} />
+
+### 19.2 DEP(Data Execution Prevention)
+
+<ImportedLesson html={blocks["b99"]} />
+
+### 19.3 ASLR(Address Space Layout Randomization)
+
+<ImportedLesson html={blocks["b100"]} />
+
+### 19.4 CFG(Control Flow Guard)
+
+<ImportedLesson html={blocks["b101"]} />
+
+### 19.5 기타 관련 보호 기술
+
+<ImportedLesson html={blocks["b102"]} />
+
+## 20. 메모리 접근 오류와 BugCheck의 관계
+
+### 20.1 사용자 모드에서의 접근 오류
+
+<ImportedLesson html={blocks["b103"]} />
+
+### 20.2 커널 모드에서의 접근 오류
+
+<ImportedLesson html={blocks["b104"]} />
+
+### 20.3 메모리 관련 주요 BugCheck
+
+<ImportedLesson html={blocks["b105"]} />
+
+### 20.4 Page Fault, Access Violation, BugCheck 비교
+
+<ImportedLesson html={blocks["b106"]} />
+
+## 21. WinDbg를 이용한 Windows 메모리 내부 구조 관찰
+
+<ImportedLesson html={blocks["b107"]} />
+
+### 21.1 주요 WinDbg 명령어
+
+<ImportedLesson html={blocks["b108"]} />
+
+### 21.2 구조체 확인
+
+<ImportedLesson html={blocks["b109"]} />
+
+### 21.3 가상 주소에서 물리 페이지까지 추적
+
+<ImportedLesson html={blocks["b110"]} />
+
+### 21.4 사용자 모드 실습 — Reserve, Commit, Touch
+
+<ImportedLesson html={blocks["b111"]} />
+
+#### 예상되는 관찰 결과
+
+<ImportedLesson html={blocks["b112"]} />
+
+### 21.5 Sysinternals 도구
+
+<ImportedLesson html={blocks["b113"]} />
+
+## 22. Windows 메모리 관리 전체 구조 종합 정리
+
+### 22.1 주요 자료구조의 관계
+
+<ImportedLesson html={blocks["b114"]} />
+
+### 22.2 하나의 메모리 접근으로 전체 아키텍처 이해하기
+
+<ImportedLesson html={blocks["b115"]} />
+
+### 22.3 메모리 관리 핵심 용어 최종 비교
+
+<ImportedLesson html={blocks["b116"]} />
+
+## 23. Windows 버전에 따른 내부 구현 차이
+
+<ImportedLesson html={blocks["b117"]} />
+
+## 24. 복습 문제
+
+<ImportedLesson html={blocks["b118"]} lab="windows-memory:606" />
+
+<ImportedLesson html={blocks["b119"]} />
+
+## 25. 권장 학습 자료
+
+<ImportedLesson html={blocks["b120"]} />
+
+### Microsoft 공식 기술 문서
+
+<ImportedLesson html={blocks["b121"]} />
+
+## 최종 핵심 정리
+
+<ImportedLesson html={blocks["b122"]} />

@@ -1,0 +1,611 @@
+---
+title: "x86-64 Architecture & CPU Internals"
+description: "명령어 실행, 레지스터, 권한 수준, 인터럽트, 캐시와 CPU 내부 동작 원리."
+date: "2026-12-09"
+category: "Computer Architecture"
+topic: "x86-64 Architecture"
+order: 10
+prerequisites: []
+related: []
+---
+
+import ImportedLesson from "@components/ImportedLesson.astro";
+import blocks from "../../../../data/knowledge-lessons/cpu-internals.json";
+
+<ImportedLesson html={blocks["b0"]} />
+
+## 목차
+
+<ImportedLesson html={blocks["b1"]} />
+
+## 제1장. CPU 아키텍처의 두 가지 관점
+
+### 1.1 ISA와 마이크로아키텍처
+
+<ImportedLesson html={blocks["b2"]} />
+
+#### ISA (Instruction Set Architecture)
+
+<ImportedLesson html={blocks["b3"]} />
+
+#### Microarchitecture (마이크로아키텍처)
+
+<ImportedLesson html={blocks["b4"]} />
+
+## 제2장. CPU 내부 구조
+
+### 2.1 CPU의 전체적인 구조
+
+<ImportedLesson html={blocks["b5"]} />
+
+### 2.2 ALU (Arithmetic Logic Unit)
+
+<ImportedLesson html={blocks["b6"]} />
+
+### 2.3 Control Unit (제어 장치)
+
+<ImportedLesson html={blocks["b7"]} />
+
+### 2.4 Register (레지스터)
+
+<ImportedLesson html={blocks["b8"]} />
+
+### 2.5 Cache (캐시)
+
+<ImportedLesson html={blocks["b9"]} />
+
+### 2.6 MMU (Memory Management Unit)
+
+<ImportedLesson html={blocks["b10"]} />
+
+## 제3장. CPU의 명령어 실행 과정
+
+### 3.1 Fetch → Decode → Execute → Retire
+
+<ImportedLesson html={blocks["b11"]} />
+
+### 3.2 Fetch: 명령어 가져오기
+
+<ImportedLesson html={blocks["b12"]} />
+
+### 3.3 Decode: 명령어 해석
+
+<ImportedLesson html={blocks["b13"]} />
+
+### 3.4 Execute: 실행
+
+<ImportedLesson html={blocks["b14"]} />
+
+### 3.5 Retire: 명령어 결과 확정
+
+<ImportedLesson html={blocks["b15"]} />
+
+### 3.6 인터랙티브 실습: 명령어 실행 과정
+
+<ImportedLesson html={blocks["b16"]} />
+
+<ImportedLesson html={blocks["b17"]} lab="cpu-internals:100" />
+
+<ImportedLesson html={blocks["b18"]} />
+
+### 3.7 심화: Out-of-Order Execution
+
+<ImportedLesson html={blocks["b19"]} />
+
+#### Register Renaming
+
+<ImportedLesson html={blocks["b20"]} />
+
+#### Reorder Buffer (ROB)
+
+<ImportedLesson html={blocks["b21"]} />
+
+## 제4장. General Purpose Registers
+
+### 4.1 x86-64의 범용 레지스터
+
+<ImportedLesson html={blocks["b22"]} />
+
+### 4.2 RAX, EAX, AX, AH, AL의 관계
+
+<ImportedLesson html={blocks["b23"]} />
+
+### 4.3 부분 레지스터 쓰기 규칙
+
+<ImportedLesson html={blocks["b24"]} />
+
+### 4.4 인터랙티브 실습: 64비트 레지스터 편집기
+
+<ImportedLesson html={blocks["b25"]} />
+
+<ImportedLesson html={blocks["b26"]} lab="cpu-internals:146" />
+
+<ImportedLesson html={blocks["b27"]} />
+
+### 4.5 레지스터와 Little Endian
+
+<ImportedLesson html={blocks["b28"]} />
+
+## 제5장. Instruction Pointer와 Stack Pointer
+
+### 5.1 RIP (Instruction Pointer)
+
+<ImportedLesson html={blocks["b29"]} />
+
+### 5.2 RSP (Stack Pointer)
+
+<ImportedLesson html={blocks["b30"]} />
+
+### 5.3 CALL과 RET
+
+<ImportedLesson html={blocks["b31"]} />
+
+## 제6장. RFLAGS 레지스터
+
+### 6.1 RFLAGS가 존재하는 이유
+
+<ImportedLesson html={blocks["b32"]} />
+
+### 6.2 주요 연산 플래그
+
+<ImportedLesson html={blocks["b33"]} />
+
+#### CF와 OF의 차이
+
+<ImportedLesson html={blocks["b34"]} />
+
+### 6.3 인터랙티브 실습: ALU와 RFLAGS
+
+<ImportedLesson html={blocks["b35"]} />
+
+<ImportedLesson html={blocks["b36"]} lab="cpu-internals:207" />
+
+### 6.4 CMP와 조건 분기
+
+<ImportedLesson html={blocks["b37"]} />
+
+### 6.5 시스템 및 제어 플래그
+
+<ImportedLesson html={blocks["b38"]} />
+
+## 제7장. Control Registers와 메모리 관리
+
+<ImportedLesson html={blocks["b39"]} />
+
+### 7.1 Control Register 전체 구조
+
+<ImportedLesson html={blocks["b40"]} />
+
+### 7.2 CR0
+
+<ImportedLesson html={blocks["b41"]} />
+
+### 7.3 CR2
+
+<ImportedLesson html={blocks["b42"]} />
+
+### 7.4 CR3
+
+<ImportedLesson html={blocks["b43"]} />
+
+### 7.5 CR4
+
+<ImportedLesson html={blocks["b44"]} />
+
+#### SMEP와 SMAP
+
+<ImportedLesson html={blocks["b45"]} />
+
+### 7.6 CR8
+
+<ImportedLesson html={blocks["b46"]} />
+
+### 7.7 MMU와 4단계 페이징
+
+<ImportedLesson html={blocks["b47"]} />
+
+#### 페이지 테이블 엔트리의 주요 비트
+
+<ImportedLesson html={blocks["b48"]} />
+
+#### Canonical Address
+
+<ImportedLesson html={blocks["b49"]} />
+
+#### TLB의 동작
+
+<ImportedLesson html={blocks["b50"]} />
+
+## 제8장. Model Specific Registers (MSR)
+
+### 8.1 MSR이란 무엇인가?
+
+<ImportedLesson html={blocks["b51"]} />
+
+### 8.2 중요한 MSR
+
+<ImportedLesson html={blocks["b52"]} />
+
+### 8.3 IA32_EFER
+
+<ImportedLesson html={blocks["b53"]} />
+
+## 제9장. Segment Register와 Long Mode
+
+### 9.1 세그먼트 레지스터는 왜 존재하는가?
+
+<ImportedLesson html={blocks["b54"]} />
+
+### 9.2 Segment Selector의 구조
+
+<ImportedLesson html={blocks["b55"]} />
+
+### 9.3 Visible Part와 Hidden Part
+
+<ImportedLesson html={blocks["b56"]} />
+
+### 9.4 CPU의 동작 모드
+
+<ImportedLesson html={blocks["b57"]} />
+
+#### 64비트 모드에서의 세그먼트 변화
+
+<ImportedLesson html={blocks["b58"]} />
+
+### 9.5 FS와 GS가 여전히 중요한 이유
+
+<ImportedLesson html={blocks["b59"]} />
+
+### 9.6 Long Mode 진입 원리
+
+<ImportedLesson html={blocks["b60"]} />
+
+## 제10장. GDT, LDT, IDT, TSS
+
+<ImportedLesson html={blocks["b61"]} />
+
+### 10.1 네 가지 자료구조의 관계
+
+<ImportedLesson html={blocks["b62"]} />
+
+### 10.2 GDT (Global Descriptor Table)
+
+<ImportedLesson html={blocks["b63"]} />
+
+#### Segment Descriptor의 비트 구조
+
+<ImportedLesson html={blocks["b64"]} />
+
+#### 실제 GDT 구성 예시
+
+<ImportedLesson html={blocks["b65"]} />
+
+### 10.3 LDT (Local Descriptor Table)
+
+<ImportedLesson html={blocks["b66"]} />
+
+### 10.4 IDT (Interrupt Descriptor Table)
+
+<ImportedLesson html={blocks["b67"]} />
+
+#### 64비트 IDT Gate의 정확한 비트 구성
+
+<ImportedLesson html={blocks["b68"]} />
+
+#### C 언어 자료구조로 표현한 IDT Gate
+
+<ImportedLesson html={blocks["b69"]} />
+
+### 10.5 TSS (Task State Segment)
+
+<ImportedLesson html={blocks["b70"]} />
+
+#### RSP0, RSP1, RSP2
+
+<ImportedLesson html={blocks["b71"]} />
+
+#### IST (Interrupt Stack Table)
+
+<ImportedLesson html={blocks["b72"]} />
+
+## 제11장. CPU Privilege Level
+
+### 11.1 Ring 0~3
+
+<ImportedLesson html={blocks["b73"]} />
+
+### 11.2 CPL, DPL, RPL
+
+<ImportedLesson html={blocks["b74"]} />
+
+#### CPL (Current Privilege Level)
+
+<ImportedLesson html={blocks["b75"]} />
+
+#### DPL (Descriptor Privilege Level)
+
+<ImportedLesson html={blocks["b76"]} />
+
+#### RPL (Requested Privilege Level)
+
+<ImportedLesson html={blocks["b77"]} />
+
+### 11.3 권한 검사 원리
+
+<ImportedLesson html={blocks["b78"]} />
+
+<ImportedLesson html={blocks["b79"]} lab="cpu-internals:453" />
+
+<ImportedLesson html={blocks["b80"]} />
+
+### 11.4 Ring 3에서 실행할 수 없는 명령어
+
+<ImportedLesson html={blocks["b81"]} />
+
+### 11.5 User Mode와 Kernel Mode의 경계
+
+<ImportedLesson html={blocks["b82"]} />
+
+## 제12장. Interrupt와 Exception
+
+### 12.1 인터럽트는 왜 필요한가?
+
+<ImportedLesson html={blocks["b83"]} />
+
+### 12.2 Interrupt와 Exception의 차이
+
+<ImportedLesson html={blocks["b84"]} />
+
+### 12.3 Fault, Trap, Abort
+
+<ImportedLesson html={blocks["b85"]} />
+
+### 12.4 주요 예외 벡터
+
+<ImportedLesson html={blocks["b86"]} />
+
+### 12.5 외부 인터럽트와 APIC
+
+<ImportedLesson html={blocks["b87"]} />
+
+### 12.6 인터럽트 처리 전체 과정
+
+<ImportedLesson html={blocks["b88"]} />
+
+### 12.7 인터럽트 발생 시 스택 프레임
+
+<ImportedLesson html={blocks["b89"]} />
+
+### 12.8 인터랙티브 실습: 인터럽트 진입 및 복귀
+
+<ImportedLesson html={blocks["b90"]} />
+
+<ImportedLesson html={blocks["b91"]} lab="cpu-internals:511" />
+
+<ImportedLesson html={blocks["b92"]} />
+
+### 12.9 Page Fault의 실제 처리
+
+<ImportedLesson html={blocks["b93"]} />
+
+### 12.10 IRETQ
+
+<ImportedLesson html={blocks["b94"]} />
+
+## 제13장. System Call과 User/Kernel Mode 전환
+
+### 13.1 시스템 콜이 존재하는 이유
+
+<ImportedLesson html={blocks["b95"]} />
+
+### 13.2 SYSCALL 명령어
+
+<ImportedLesson html={blocks["b96"]} />
+
+### 13.3 SYSCALL의 권한 전환 상세 구조
+
+<ImportedLesson html={blocks["b97"]} />
+
+### 13.4 STAR와 LSTAR
+
+<ImportedLesson html={blocks["b98"]} />
+
+### 13.5 Linux x86-64 시스템 콜 ABI
+
+<ImportedLesson html={blocks["b99"]} />
+
+### 13.6 SWAPGS와 커널 스택
+
+<ImportedLesson html={blocks["b100"]} />
+
+### 13.7 SYSRET와 IRETQ
+
+<ImportedLesson html={blocks["b101"]} />
+
+### 13.8 인터럽트와 시스템 콜 비교
+
+<ImportedLesson html={blocks["b102"]} />
+
+### 13.9 Mode Switch와 Context Switch
+
+<ImportedLesson html={blocks["b103"]} />
+
+## 제14장. Logical Processor, Multi-core, Hyper-Threading
+
+### 14.1 CPU Package, Core, Logical Processor
+
+<ImportedLesson html={blocks["b104"]} />
+
+### 14.2 Multi-core
+
+<ImportedLesson html={blocks["b105"]} />
+
+### 14.3 Hyper-Threading (HT)
+
+<ImportedLesson html={blocks["b106"]} />
+
+### 14.4 각 Logical Processor의 시스템 상태
+
+<ImportedLesson html={blocks["b107"]} />
+
+## 제15장. CPU Cache와 Cache Coherency
+
+### 15.1 CPU 캐시의 기본 원리
+
+<ImportedLesson html={blocks["b108"]} />
+
+### 15.2 Cache Line
+
+<ImportedLesson html={blocks["b109"]} />
+
+### 15.3 Cache Hit와 Cache Miss
+
+<ImportedLesson html={blocks["b110"]} />
+
+### 15.4 Set Associative Cache
+
+<ImportedLesson html={blocks["b111"]} />
+
+### 15.5 Write-through와 Write-back
+
+<ImportedLesson html={blocks["b112"]} />
+
+### 15.6 Cache Coherency가 필요한 이유
+
+<ImportedLesson html={blocks["b113"]} />
+
+### 15.7 MESI Protocol
+
+<ImportedLesson html={blocks["b114"]} />
+
+<ImportedLesson html={blocks["b115"]} lab="cpu-internals:668" />
+
+### 15.8 Cache Coherency와 Memory Consistency의 차이
+
+<ImportedLesson html={blocks["b116"]} />
+
+### 15.9 False Sharing
+
+<ImportedLesson html={blocks["b117"]} />
+
+### 15.10 TLB Coherency와 TLB Shootdown
+
+<ImportedLesson html={blocks["b118"]} />
+
+## 제16장. CPUID 명령어와 CPU 기능 확인
+
+### 16.1 CPUID가 존재하는 이유
+
+<ImportedLesson html={blocks["b119"]} />
+
+### 16.2 CPUID의 기본 사용법
+
+<ImportedLesson html={blocks["b120"]} />
+
+### 16.3 대표적인 CPUID Leaf
+
+<ImportedLesson html={blocks["b121"]} />
+
+### 16.4 CPU Vendor ID 확인
+
+<ImportedLesson html={blocks["b122"]} />
+
+### 16.5 주요 Feature Bit
+
+<ImportedLesson html={blocks["b123"]} />
+
+### 16.6 Hardware Support와 OS Support
+
+<ImportedLesson html={blocks["b124"]} />
+
+<ImportedLesson html={blocks["b125"]} lab="cpu-internals:726" />
+
+<ImportedLesson html={blocks["b126"]} />
+
+### 16.7 C 언어를 이용한 실제 CPUID 조회
+
+<ImportedLesson html={blocks["b127"]} />
+
+### 16.8 CPUID를 이용한 캐시 정보 확인
+
+<ImportedLesson html={blocks["b128"]} />
+
+## 제17장. 실제 명령어 실행의 전체 과정
+
+<ImportedLesson html={blocks["b129"]} />
+
+### 17.1 사례 1: 메모리 연산 명령어 실행
+
+<ImportedLesson html={blocks["b130"]} />
+
+#### 단계 1. 명령어 Fetch
+
+<ImportedLesson html={blocks["b131"]} />
+
+#### 단계 2. Decode 및 Rename
+
+<ImportedLesson html={blocks["b132"]} />
+
+#### 단계 3. Effective Address 계산
+
+<ImportedLesson html={blocks["b133"]} />
+
+#### 단계 4. MMU 주소 변환
+
+<ImportedLesson html={blocks["b134"]} />
+
+#### 단계 5. 데이터 Load
+
+<ImportedLesson html={blocks["b135"]} />
+
+#### 단계 6. ALU 연산
+
+<ImportedLesson html={blocks["b136"]} />
+
+#### 단계 7. Retire
+
+<ImportedLesson html={blocks["b137"]} />
+
+### 17.2 사례 2: 메모리 접근 중 Page Fault 발생
+
+<ImportedLesson html={blocks["b138"]} />
+
+### 17.3 사례 3: 사용자 프로그램의 시스템 콜 실행
+
+<ImportedLesson html={blocks["b139"]} />
+
+### 17.4 CPU와 운영체제의 역할 구분
+
+<ImportedLesson html={blocks["b140"]} />
+
+## 제18장. 전체 아키텍처의 관계도
+
+<ImportedLesson html={blocks["b141"]} />
+
+## 제19장. 복습 및 이해도 검증
+
+<ImportedLesson html={blocks["b142"]} />
+
+<ImportedLesson html={blocks["b143"]} lab="cpu-internals:808" />
+
+<ImportedLesson html={blocks["b144"]} />
+
+## 제20장. 실제 환경에서 추가로 실습하는 방법
+
+<ImportedLesson html={blocks["b145"]} />
+
+#### GDB를 이용한 레지스터 관찰
+
+<ImportedLesson html={blocks["b146"]} />
+
+## 별도 제공: x86-64 인터랙티브 실습실
+
+<ImportedLesson html={blocks["b147"]} />
+
+## 참고 문헌 및 Intel SDM 학습 가이드
+
+<ImportedLesson html={blocks["b148"]} />
+
+### 기술적 기준 및 교재의 범위
+
+<ImportedLesson html={blocks["b149"]} />

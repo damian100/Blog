@@ -1,0 +1,385 @@
+---
+title: "UEFI & Boot Process"
+description: "CPU 리셋부터 UEFI 펌웨어와 Windows Boot Manager, OS Loader 및 커널 초기화까지."
+date: "2026-12-09"
+category: "Computer Architecture"
+topic: "Firmware"
+order: 10
+prerequisites: ["computer-architecture/x86-64-architecture/x86-64-cpu-internals"]
+related: ["computer-architecture/memory-management/paging-and-virtual-memory"]
+---
+
+import ImportedLesson from "@components/ImportedLesson.astro";
+import blocks from "../../../../data/knowledge-lessons/uefi.json";
+
+<ImportedLesson html={blocks["b0"]} />
+
+## 0. 학습 범위와 핵심 개념
+
+<ImportedLesson html={blocks["b1"]} />
+
+### 1. 전체 부팅 과정 — SVG 구조도
+
+<ImportedLesson html={blocks["b2"]} />
+
+## 제1부. CPU 전원 인가와 실행 환경 초기화
+
+### 2. CPU Reset과 Reset Vector
+
+#### 2.1 전원이 공급되면 발생하는 일
+
+<ImportedLesson html={blocks["b3"]} />
+
+#### 2.2 Reset Vector란 무엇인가?
+
+<ImportedLesson html={blocks["b4"]} />
+
+#### 2.3 RAM도 초기화되지 않았는데 CPU는 어디에서 명령어를 읽는가?
+
+<ImportedLesson html={blocks["b5"]} />
+
+### 3. Real Mode, Protected Mode, Long Mode
+
+<ImportedLesson html={blocks["b6"]} />
+
+#### 3.1 각 실행 모드 비교
+
+<ImportedLesson html={blocks["b7"]} />
+
+#### 3.2 64비트 실행 환경에 진입하는 원리
+
+<ImportedLesson html={blocks["b8"]} />
+
+#### 3.3 페이징이 활성화되어 있는데 운영체제가 없는 이유
+
+<ImportedLesson html={blocks["b9"]} />
+
+## 제2부. UEFI와 플랫폼 펌웨어 초기화
+
+### 4. Legacy BIOS와 UEFI의 차이
+
+<ImportedLesson html={blocks["b10"]} />
+
+### 5. UEFI System Architecture
+
+<ImportedLesson html={blocks["b11"]} />
+
+### 6. PI 기반 펌웨어 초기화 단계
+
+<ImportedLesson html={blocks["b12"]} />
+
+#### 6.1 SEC — Security Phase
+
+<ImportedLesson html={blocks["b13"]} />
+
+#### 6.2 PEI — Pre-EFI Initialization
+
+<ImportedLesson html={blocks["b14"]} />
+
+##### HOB — Hand-Off Block
+
+<ImportedLesson html={blocks["b15"]} />
+
+#### 6.3 DXE — Driver Execution Environment
+
+<ImportedLesson html={blocks["b16"]} />
+
+#### 6.4 BDS — Boot Device Selection
+
+<ImportedLesson html={blocks["b17"]} />
+
+### 7. BSP와 AP 초기화
+
+<ImportedLesson html={blocks["b18"]} />
+
+#### 7.1 BSP의 역할
+
+<ImportedLesson html={blocks["b19"]} />
+
+#### 7.2 AP의 역할
+
+<ImportedLesson html={blocks["b20"]} />
+
+#### 7.3 Windows가 실행되면 어떻게 되는가?
+
+<ImportedLesson html={blocks["b21"]} />
+
+## 제3부. UEFI 부팅 대상 검색과 실행
+
+### 8. EFI System Partition(ESP)
+
+<ImportedLesson html={blocks["b22"]} />
+
+#### 8.1 ESP가 별도로 존재하는 이유
+
+<ImportedLesson html={blocks["b23"]} />
+
+#### 8.2 BOOTX64.EFI의 역할
+
+<ImportedLesson html={blocks["b24"]} />
+
+### 9. UEFI Boot Manager와 NVRAM Boot Variables
+
+#### 9.1 Boot Manager가 두 개 존재하는 이유
+
+<ImportedLesson html={blocks["b25"]} />
+
+#### 9.2 NVRAM
+
+<ImportedLesson html={blocks["b26"]} />
+
+#### 9.3 BootOrder와 Boot####의 관계
+
+<ImportedLesson html={blocks["b27"]} />
+
+### 10. EFI Application과 EFI Driver
+
+<ImportedLesson html={blocks["b28"]} />
+
+### 11. UEFI의 PE/COFF 실행 파일 로딩
+
+<ImportedLesson html={blocks["b29"]} />
+
+#### 11.1 디스크 파일과 메모리 이미지의 차이
+
+<ImportedLesson html={blocks["b30"]} />
+
+#### 11.2 LoadImage와 StartImage
+
+<ImportedLesson html={blocks["b31"]} />
+
+## 제4부. UEFI 프로그래밍 및 서비스 구조
+
+### 12. EFI System Table
+
+<ImportedLesson html={blocks["b32"]} />
+
+#### ACPI와 SMBIOS
+
+<ImportedLesson html={blocks["b33"]} />
+
+### 13. Boot Services와 Runtime Services
+
+#### 13.1 Boot Services
+
+<ImportedLesson html={blocks["b34"]} />
+
+#### 13.2 Runtime Services
+
+<ImportedLesson html={blocks["b35"]} />
+
+### 14. UEFI Protocol과 Handle
+
+<ImportedLesson html={blocks["b36"]} />
+
+#### 14.1 Handle
+
+<ImportedLesson html={blocks["b37"]} />
+
+#### 14.2 Protocol
+
+<ImportedLesson html={blocks["b38"]} />
+
+#### 14.3 저장장치에서 EFI 파일을 읽는 원리
+
+<ImportedLesson html={blocks["b39"]} />
+
+## 제5부. UEFI 메모리 관리와 운영체제 인수 과정
+
+### 15. UEFI 메모리 할당
+
+<ImportedLesson html={blocks["b40"]} />
+
+#### 15.1 AllocatePages
+
+<ImportedLesson html={blocks["b41"]} />
+
+#### 15.2 AllocatePool
+
+<ImportedLesson html={blocks["b42"]} />
+
+### 16. UEFI Memory Map
+
+<ImportedLesson html={blocks["b43"]} />
+
+#### 16.1 EFI_MEMORY_DESCRIPTOR
+
+<ImportedLesson html={blocks["b44"]} />
+
+#### 16.2 대표적인 Memory Type
+
+<ImportedLesson html={blocks["b45"]} />
+
+#### 16.3 Memory Attribute
+
+<ImportedLesson html={blocks["b46"]} />
+
+### 17. GetMemoryMap과 MapKey
+
+#### 17.1 GetMemoryMap
+
+<ImportedLesson html={blocks["b47"]} />
+
+#### 17.2 MapKey가 존재하는 이유
+
+<ImportedLesson html={blocks["b48"]} />
+
+### 18. ExitBootServices
+
+#### 18.1 가장 중요한 부팅 경계
+
+<ImportedLesson html={blocks["b49"]} />
+
+#### 18.2 호출 과정
+
+<ImportedLesson html={blocks["b50"]} />
+
+#### 18.3 호출 과정의 의사 코드
+
+<ImportedLesson html={blocks["b51"]} />
+
+#### 18.4 성공 직후 펌웨어에서 발생하는 변화
+
+<ImportedLesson html={blocks["b52"]} />
+
+### 19. ExitBootServices 전후 메모리 관리 — 인터랙티브 시각화
+
+<ImportedLesson html={blocks["b53"]} />
+
+<ImportedLesson html={blocks["b54"]} lab="uefi:332" />
+
+#### 19.1 두 시점의 차이
+
+<ImportedLesson html={blocks["b55"]} />
+
+#### 19.2 Runtime Services의 가상 주소 매핑
+
+<ImportedLesson html={blocks["b56"]} />
+
+## 제6부. Windows 운영체제의 실행
+
+### 20. Windows Boot Manager — bootmgfw.efi
+
+<ImportedLesson html={blocks["b57"]} />
+
+#### 20.1 BCD — Boot Configuration Data
+
+<ImportedLesson html={blocks["b58"]} />
+
+### 21. Windows OS Loader — winload.efi
+
+<ImportedLesson html={blocks["b59"]} />
+
+#### 21.1 OS Loader의 주요 책임
+
+<ImportedLesson html={blocks["b60"]} />
+
+#### 21.2 커널이 사용할 가상 메모리 환경
+
+<ImportedLesson html={blocks["b61"]} />
+
+#### 21.3 펌웨어 환경 종료와 커널 진입
+
+<ImportedLesson html={blocks["b62"]} />
+
+### 22. Windows Kernel — ntoskrnl.exe
+
+<ImportedLesson html={blocks["b63"]} />
+
+#### 22.1 CPU 관점에서 커널이 준비하는 것
+
+<ImportedLesson html={blocks["b64"]} />
+
+#### 22.2 Windows 커널의 주요 초기화
+
+<ImportedLesson html={blocks["b65"]} />
+
+#### 22.3 Ring 0과 Ring 3 실행 환경
+
+<ImportedLesson html={blocks["b66"]} />
+
+#### 22.4 사용자 모드 운영체제 초기화
+
+<ImportedLesson html={blocks["b67"]} />
+
+## 제7부. Secure Boot와 부팅 신뢰 체계
+
+### 23. Secure Boot가 존재하는 이유
+
+<ImportedLesson html={blocks["b68"]} />
+
+### 24. PK, KEK, db, dbx
+
+<ImportedLesson html={blocks["b69"]} />
+
+#### 24.1 PK — Platform Key
+
+<ImportedLesson html={blocks["b70"]} />
+
+#### 24.2 KEK — Key Exchange Key
+
+<ImportedLesson html={blocks["b71"]} />
+
+#### 24.3 db — Authorized Signature Database
+
+<ImportedLesson html={blocks["b72"]} />
+
+#### 24.4 dbx — Forbidden Signature Database
+
+<ImportedLesson html={blocks["b73"]} />
+
+### 25. Windows의 Chain of Trust
+
+<ImportedLesson html={blocks["b74"]} />
+
+## 제8부. 전체 부팅 과정 인터랙티브 시뮬레이션
+
+### 26. CPU 및 펌웨어 상태 시뮬레이터
+
+<ImportedLesson html={blocks["b75"]} />
+
+<ImportedLesson html={blocks["b76"]} lab="uefi:436" />
+
+### 27. MapKey 검증 실습
+
+<ImportedLesson html={blocks["b77"]} />
+
+<ImportedLesson html={blocks["b78"]} lab="uefi:440" />
+
+<ImportedLesson html={blocks["b79"]} />
+
+## 제9부. 펌웨어 환경과 운영체제 환경 비교
+
+### 28. 실행 환경의 근본적인 차이
+
+<ImportedLesson html={blocks["b80"]} />
+
+#### 28.1 펌웨어가 완전히 사라지는 것은 아니다
+
+<ImportedLesson html={blocks["b81"]} />
+
+### 29. 표준에 정의된 동작과 제조사별 구현 구분
+
+<ImportedLesson html={blocks["b82"]} />
+
+## 제10부. 학습 자료 및 핵심 정리
+
+### 30. SVG 및 오프라인 인터랙티브 학습 자료
+
+<ImportedLesson html={blocks["b83"]} />
+
+### 31. 공식 참고 문서
+
+<ImportedLesson html={blocks["b84"]} />
+
+### 32. 이해도 확인 문제
+
+<ImportedLesson html={blocks["b85"]} />
+
+<ImportedLesson html={blocks["b86"]} lab="uefi:471" />
+
+<ImportedLesson html={blocks["b87"]} />
+
+### 33. 최종 핵심 정리
+
+<ImportedLesson html={blocks["b88"]} />

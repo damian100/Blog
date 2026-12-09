@@ -1,0 +1,511 @@
+---
+title: "Intel VT-x"
+description: "VMX 실행 모드, VMCS, VM Entry와 VM Exit, 실행 제어 및 논리 CPU별 가상화 상태."
+date: "2026-12-09"
+category: "Virtualization"
+topic: "Hardware Virtualization"
+order: 10
+prerequisites: ["computer-architecture/x86-64-architecture/x86-64-cpu-internals","computer-architecture/memory-management/paging-and-virtual-memory"]
+related: ["computer-architecture/firmware/uefi-and-boot-process"]
+---
+
+import ImportedLesson from "@components/ImportedLesson.astro";
+import blocks from "../../../../data/knowledge-lessons/intel-vt-x.json";
+
+<ImportedLesson html={blocks["b0"]} />
+
+## 0. 학습 개요
+
+<ImportedLesson html={blocks["b1"]} />
+
+#### 교재 구성
+
+<ImportedLesson html={blocks["b2"]} />
+
+## PART 1. 하드웨어 가상화의 기초
+
+### 1. 가상화가 필요한 이유
+
+<ImportedLesson html={blocks["b3"]} />
+
+### 2. 소프트웨어 가상화와 하드웨어 가상화
+
+#### 2.1 소프트웨어 기반 가상화
+
+<ImportedLesson html={blocks["b4"]} />
+
+#### 2.2 하드웨어 기반 가상화
+
+<ImportedLesson html={blocks["b5"]} />
+
+### 3. Type 1과 Type 2 Hypervisor
+
+<ImportedLesson html={blocks["b6"]} />
+
+#### Type 1 Hypervisor
+
+<ImportedLesson html={blocks["b7"]} />
+
+#### Type 2 Hypervisor
+
+<ImportedLesson html={blocks["b8"]} />
+
+### 4. VMM(Virtual Machine Monitor)의 역할
+
+<ImportedLesson html={blocks["b9"]} />
+
+## PART 2. VMX 실행 모드와 CPU 권한 구조
+
+### 5. VMX Root와 VMX Non-root Operation
+
+<ImportedLesson html={blocks["b10"]} />
+
+#### VMX Root Operation
+
+<ImportedLesson html={blocks["b11"]} />
+
+#### VMX Non-root Operation
+
+<ImportedLesson html={blocks["b12"]} />
+
+### 6. Ring 0~3과 VMX 실행 모드의 관계
+
+<ImportedLesson html={blocks["b13"]} />
+
+#### Mode 전환과 Ring 전환의 차이
+
+<ImportedLesson html={blocks["b14"]} />
+
+## PART 3. VMX 초기화와 CPU 기능 확인
+
+### 7. CPUID를 이용한 VMX 지원 여부 확인
+
+<ImportedLesson html={blocks["b15"]} />
+
+### 8. IA32_FEATURE_CONTROL MSR
+
+<ImportedLesson html={blocks["b16"]} />
+
+### 9. VMX Capability MSR
+
+<ImportedLesson html={blocks["b17"]} />
+
+#### 주요 VMX Capability MSR
+
+<ImportedLesson html={blocks["b18"]} />
+
+#### 9.1 IA32_VMX_BASIC의 주요 비트
+
+<ImportedLesson html={blocks["b19"]} />
+
+#### 9.2 Allowed-0 및 Allowed-1
+
+<ImportedLesson html={blocks["b20"]} />
+
+### 10. CR0 및 CR4 Fixed Bits
+
+<ImportedLesson html={blocks["b21"]} />
+
+#### Fixed0과 Fixed1의 의미
+
+<ImportedLesson html={blocks["b22"]} />
+
+## PART 4. VMXON Region과 VMCS Region
+
+### 11. 두 메모리 영역의 차이
+
+<ImportedLesson html={blocks["b23"]} />
+
+#### 11.1 메모리 할당 조건
+
+<ImportedLesson html={blocks["b24"]} />
+
+### 12. VMX 관련 명령어
+
+<ImportedLesson html={blocks["b25"]} />
+
+#### 12.1 VMXON
+
+<ImportedLesson html={blocks["b26"]} />
+
+#### 12.2 VMCLEAR
+
+<ImportedLesson html={blocks["b27"]} />
+
+#### 12.3 VMPTRLD
+
+<ImportedLesson html={blocks["b28"]} />
+
+#### 12.4 VMCS 상태 머신
+
+<ImportedLesson html={blocks["b29"]} />
+
+## PART 5. VMCS의 내부 구조
+
+### 13. VMCS(Virtual Machine Control Structure)
+
+<ImportedLesson html={blocks["b30"]} />
+
+### 14. 실제 메모리 레이아웃과 논리적 구조
+
+<ImportedLesson html={blocks["b31"]} />
+
+#### 실제 물리 메모리 레이아웃
+
+<ImportedLesson html={blocks["b32"]} />
+
+#### 논리적 필드 구조
+
+<ImportedLesson html={blocks["b33"]} />
+
+<ImportedLesson html={blocks["b34"]} lab="intel-vt-x:189" />
+
+### 15. VMCS Field Encoding
+
+<ImportedLesson html={blocks["b35"]} />
+
+### 16. Guest-state Area
+
+<ImportedLesson html={blocks["b36"]} />
+
+#### 16.1 주요 Guest-state 필드
+
+<ImportedLesson html={blocks["b37"]} />
+
+#### 16.2 Segment Register의 숨겨진 상태
+
+<ImportedLesson html={blocks["b38"]} />
+
+#### 16.3 Guest Activity State
+
+<ImportedLesson html={blocks["b39"]} />
+
+### 17. Host-state Area
+
+<ImportedLesson html={blocks["b40"]} />
+
+#### Guest-state와 Host-state의 비대칭성
+
+<ImportedLesson html={blocks["b41"]} />
+
+### 18. VMCS에 자동으로 저장되지 않는 레지스터
+
+<ImportedLesson html={blocks["b42"]} />
+
+## PART 6. VM-execution Controls
+
+### 19. 실행 제어의 기본 원리
+
+<ImportedLesson html={blocks["b43"]} />
+
+### 20. Pin-based VM-execution Controls
+
+<ImportedLesson html={blocks["b44"]} />
+
+### 21. Primary Processor-based VM-execution Controls
+
+<ImportedLesson html={blocks["b45"]} />
+
+### 22. Secondary Processor-based VM-execution Controls
+
+<ImportedLesson html={blocks["b46"]} />
+
+#### 22.1 Control의 의존 관계
+
+<ImportedLesson html={blocks["b47"]} />
+
+### 23. MSR Bitmap과 I/O Bitmap
+
+#### MSR Bitmap
+
+<ImportedLesson html={blocks["b48"]} />
+
+#### I/O Bitmap
+
+<ImportedLesson html={blocks["b49"]} />
+
+### 24. CR0, CR4 Guest/Host Mask와 Read Shadow
+
+<ImportedLesson html={blocks["b50"]} />
+
+<ImportedLesson html={blocks["b51"]} lab="intel-vt-x:287" />
+
+<ImportedLesson html={blocks["b52"]} />
+
+## PART 7. VM-entry Controls와 VM-exit Controls
+
+### 25. VM-entry Controls
+
+<ImportedLesson html={blocks["b53"]} />
+
+### 26. VM-exit Controls
+
+<ImportedLesson html={blocks["b54"]} />
+
+#### VMX MSR List
+
+<ImportedLesson html={blocks["b55"]} />
+
+## PART 8. VM Entry와 VM Exit의 내부 동작
+
+### 27. VMLAUNCH와 VMRESUME
+
+<ImportedLesson html={blocks["b56"]} />
+
+### 28. VM Entry 내부 처리 과정
+
+<ImportedLesson html={blocks["b57"]} />
+
+#### 단계별 상세 설명
+
+<ImportedLesson html={blocks["b58"]} />
+
+### 29. VM Exit 내부 처리 과정
+
+<ImportedLesson html={blocks["b59"]} />
+
+### 30. Guest/Host State 저장과 복원의 전체 관계
+
+<ImportedLesson html={blocks["b60"]} />
+
+<ImportedLesson html={blocks["b61"]} lab="intel-vt-x:345" />
+
+<ImportedLesson html={blocks["b62"]} />
+
+### 31. VM Exit 전후의 CPU 레지스터 비교
+
+<ImportedLesson html={blocks["b63"]} />
+
+<ImportedLesson html={blocks["b64"]} lab="intel-vt-x:356" />
+
+<ImportedLesson html={blocks["b65"]} />
+
+## PART 9. VM-exit Information과 VM Exit Handler
+
+### 32. VM-exit Information Fields
+
+<ImportedLesson html={blocks["b66"]} />
+
+### 33. Exit Reason
+
+<ImportedLesson html={blocks["b67"]} />
+
+#### 대표적인 Basic Exit Reason
+
+<ImportedLesson html={blocks["b68"]} />
+
+### 34. Exit Qualification
+
+<ImportedLesson html={blocks["b69"]} />
+
+### 35. VM Exit Instruction Length
+
+<ImportedLesson html={blocks["b70"]} />
+
+### 36. VM Exit Handler
+
+<ImportedLesson html={blocks["b71"]} />
+
+#### VM Exit Handler 의사 코드
+
+<ImportedLesson html={blocks["b72"]} />
+
+## PART 10. Interrupt와 Exception의 가상화
+
+### 37. 인터럽트 가상화가 필요한 이유
+
+<ImportedLesson html={blocks["b73"]} />
+
+### 38. Exception Bitmap
+
+<ImportedLesson html={blocks["b74"]} />
+
+<ImportedLesson html={blocks["b75"]} lab="intel-vt-x:419" />
+
+#### 38.1 Page Fault의 특수한 인터셉트 규칙
+
+<ImportedLesson html={blocks["b76"]} />
+
+### 39. Event Injection
+
+<ImportedLesson html={blocks["b77"]} />
+
+#### 이벤트 정보 필드
+
+<ImportedLesson html={blocks["b78"]} />
+
+#### 예시: Guest에 #GP 주입
+
+<ImportedLesson html={blocks["b79"]} />
+
+#### 이벤트 전달 중 다시 VM Exit이 발생하는 경우
+
+<ImportedLesson html={blocks["b80"]} />
+
+## PART 11. Monitor Trap Flag(MTF)
+
+### 40. MTF의 동작 원리
+
+<ImportedLesson html={blocks["b81"]} />
+
+#### MTF와 RFLAGS.TF의 차이
+
+<ImportedLesson html={blocks["b82"]} />
+
+<ImportedLesson html={blocks["b83"]} lab="intel-vt-x:458" />
+
+#### MTF 사용 시 주의사항
+
+<ImportedLesson html={blocks["b84"]} />
+
+## PART 12. 메모리 가상화와 VMX의 관계
+
+### 41. EPT(Extended Page Tables)
+
+<ImportedLesson html={blocks["b85"]} />
+
+### 42. Page Fault와 EPT Violation의 차이
+
+<ImportedLesson html={blocks["b86"]} />
+
+## PART 13. 멀티코어 환경의 VMX 상태 관리
+
+### 43. 논리 CPU별 VMX Operation
+
+<ImportedLesson html={blocks["b87"]} />
+
+#### 관리 대상의 구분
+
+<ImportedLesson html={blocks["b88"]} />
+
+<ImportedLesson html={blocks["b89"]} lab="intel-vt-x:489" />
+
+### 44. 멀티코어 Hypervisor 초기화
+
+<ImportedLesson html={blocks["b90"]} />
+
+### 45. VMCS Migration
+
+<ImportedLesson html={blocks["b91"]} />
+
+## PART 14. VM Entry 실패와 상태 검증
+
+### 46. VMX 명령어의 결과 확인
+
+<ImportedLesson html={blocks["b92"]} />
+
+#### VMREAD와 VMWRITE 사용 시 주의점
+
+<ImportedLesson html={blocks["b93"]} />
+
+### 47. VM Entry 실패의 두 가지 주요 경로
+
+<ImportedLesson html={blocks["b94"]} />
+
+#### 47.1 초기 단계 실패
+
+<ImportedLesson html={blocks["b95"]} />
+
+#### 47.2 후기 단계 실패
+
+<ImportedLesson html={blocks["b96"]} />
+
+### 48. Invalid Guest State의 대표적인 원인
+
+<ImportedLesson html={blocks["b97"]} />
+
+### 49. VM Entry 실패 진단 체크리스트
+
+<ImportedLesson html={blocks["b98"]} lab="intel-vt-x:537" />
+
+<ImportedLesson html={blocks["b99"]} />
+
+## PART 15. VM Exit 성능 오버헤드
+
+### 50. VM Exit은 왜 비용이 큰가?
+
+<ImportedLesson html={blocks["b100"]} />
+
+### 51. VM Exit 빈도와 성능의 관계
+
+<ImportedLesson html={blocks["b101"]} />
+
+<ImportedLesson html={blocks["b102"]} lab="intel-vt-x:554" />
+
+<ImportedLesson html={blocks["b103"]} />
+
+### 52. VM Exit 최적화 기술
+
+<ImportedLesson html={blocks["b104"]} />
+
+### 53. VPID와 TLB
+
+<ImportedLesson html={blocks["b105"]} />
+
+## PART 16. Nested Virtualization
+
+### 54. 중첩 가상화의 개념
+
+<ImportedLesson html={blocks["b106"]} />
+
+### 55. VMCS01, VMCS12, VMCS02
+
+<ImportedLesson html={blocks["b107"]} />
+
+### 56. Nested VM Entry와 VM Exit
+
+<ImportedLesson html={blocks["b108"]} />
+
+### 57. VMCS Shadowing
+
+<ImportedLesson html={blocks["b109"]} />
+
+### 58. Nested EPT
+
+<ImportedLesson html={blocks["b110"]} />
+
+## PART 17. Hypervisor 개발 관점의 전체 동작 정리
+
+### 59. VT-x 초기화부터 종료까지
+
+<ImportedLesson html={blocks["b111"]} />
+
+### 60. 일반적인 Hypervisor 소프트웨어 구성
+
+<ImportedLesson html={blocks["b112"]} />
+
+### 61. Hypervisor 개발 시 반드시 구분해야 하는 개념
+
+<ImportedLesson html={blocks["b113"]} />
+
+## PART 18. 이해도 점검
+
+<ImportedLesson html={blocks["b114"]} lab="intel-vt-x:612" />
+
+<ImportedLesson html={blocks["b115"]} />
+
+## PART 19. Intel SDM 학습 가이드
+
+### 62. 공식 기술 문서
+
+<ImportedLesson html={blocks["b116"]} />
+
+#### 63. Volume 3C 권장 학습 순서
+
+<ImportedLesson html={blocks["b117"]} />
+
+#### Volume 3D의 주요 부록
+
+<ImportedLesson html={blocks["b118"]} />
+
+### 64. 권장 실습 로드맵
+
+<ImportedLesson html={blocks["b119"]} />
+
+## 최종 핵심 정리
+
+<ImportedLesson html={blocks["b120"]} />
+
+#### 교재의 범위와 한계
+
+<ImportedLesson html={blocks["b121"]} />
