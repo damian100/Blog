@@ -1,0 +1,115 @@
+---
+import visuals from "../data/container-source-visuals.json";
+import "../styles/container-source.css";
+
+interface Props { kind: keyof typeof visuals }
+const { kind } = Astro.props;
+---
+<div class="source-visual not-prose" data-visual={kind}>
+  <Fragment set:html={visuals[kind]} />
+  {["memory","reconcile","lag","troubleshooting","quiz"].includes(kind) && <noscript><p>학습 예제의 조작 기능을 사용하려면 JavaScript가 필요합니다.</p></noscript>}
+</div>
+<script>
+  const format = (n: number) => n.toLocaleString("ko-KR");
+  const cases = [
+    { title: "웹 페이지 접속 불가", steps: [["외부 네트워크","접근 주소, 포트, 방화벽 확인"],["MetalLB","외부 Service IP 할당 확인"],["Traefik","라우팅 규칙 및 인증서 확인"],["Service / EndpointSlice","대상 Pod 연결 확인"],["Web Pod","READY 상태 및 로그 확인"]] },
+    { title: "웹은 접속되지만 로그인 실패", steps: [["웹 애플리케이션","인증 요청의 상태 코드와 오류 확인"],["인증 서비스","SSO 및 사용자 인증 상태 확인"],["데이터베이스","사용자 DB와 세션 저장소 상태 확인"],["설정","인증 URL, 리디렉션 및 인증서 검토"],["네트워크","의존 서비스 DNS 및 통신 상태 확인"]] },
+    { title: "로그가 검색되지 않음", steps: [["수집기","원본 로그 수신 여부 확인"],["필터","필터 조건 및 처리 상태 확인"],["Kafka","토픽과 Consumer Lag 확인"],["Parser / Loader","파싱 및 적재 오류 확인"],["저장소 / 검색","디스크 공간, 적재 데이터 및 조회 조건 확인"]] },
+    { title: "Pod가 계속 재시작됨", steps: [["Pod Describe","Events와 Last State 확인"],["Previous Logs","이전 컨테이너 종료 사유 확인"],["CPU / RAM / Disk","OOM 또는 Node 자원 부족 확인"],["설정 및 의존성","마운트, 설정, DB 연결 확인"],["복구 확인","승인된 절차로 원인 조치 후 상태 검증"]] },
+  ];
+  for (const root of document.querySelectorAll<HTMLElement>(".source-visual")) {
+    const $ = <T extends Element = HTMLElement>(s: string) => root.querySelector<T>(s)!;
+    const kind = root.dataset.visual;
+    if (kind === "memory") {
+      const range = $<HTMLInputElement>("[data-memory]");
+      const update = () => {
+        const n = Number(range.value);
+        $("[data-memory-value]").textContent = n + " GiB";
+        $("[data-memory-label]").textContent = n + " GiB";
+        $("[data-memory-bar]").style.width = n / 16 * 100 + "%";
+        $("[data-memory-note]").textContent = "이 컨테이너의 메모리 한도는 " + n + " GiB다. 한도에 도달하면 메모리 회수 또는 OOM 종료가 발생할 수 있다. 설정한 용량 전체를 미리 할당하는 것은 아니다.";
+        range.setAttribute("aria-valuetext", n + " GiB");
+      };
+      range.addEventListener("input", update);
+      update();
+    } else if (kind === "reconcile") {
+      let failed = false;
+      let generation = 3;
+      const button = $<HTMLButtonElement>("[data-reconcile]");
+      button.addEventListener("click", () => {
+        failed = !failed;
+        if (!failed) generation++;
+        $("[data-third]").classList.toggle("is-failed", failed);
+        $("[data-current]").classList.toggle("is-failed", failed);
+        $("[data-current]").textContent = failed ? "2 Pods" : "3 Pods";
+        $("[data-rec-status]").textContent = failed ? "목표 3개 ≠ 현재 2개 → 대체 Pod 생성 필요" : "새 Pod가 실행되어 목표 상태와 일치";
+        $("[data-third-name]").textContent = "Pod " + generation;
+        $("[data-third-state]").textContent = failed ? "Deleted" : "Running";
+        button.textContent = failed ? "Controller가 대체 Pod 생성" : "Pod " + generation + " 삭제 시뮬레이션";
+      });
+    } else if (kind === "lag") {
+      const p = $<HTMLInputElement>("[data-produce]"), c = $<HTMLInputElement>("[data-consume]");
+      const update = () => {
+        const produce = Number(p.value), consume = Number(c.value);
+        const diff = Math.max(0, produce - consume);
+        $("[data-produce-value]").textContent = format(produce) + "건/s";
+        $("[data-consume-value]").textContent = format(consume) + "건/s";
+        $("[data-lag]").textContent = format(diff * 60) + " 건";
+        $("[data-lag]").style.color = diff ? "var(--source-warning)" : "var(--source-success)";
+        const y = 106 - diff / 19000 * 96;
+        const area = $<SVGPathElement>("[data-lag-area]"), line = $<SVGPathElement>("[data-lag-line]");
+        if (area) area.setAttribute("d", "M20 106 L305 " + y + " L305 106 Z");
+        if (line) line.setAttribute("d", "M20 106 L305 " + y);
+        $("[data-lag-note]").textContent = diff ? "매초 " + format(diff) + "건씩 미처리 메시지가 증가한다. 소비 서비스의 장애나 처리 성능 부족 등을 확인해야 한다." : "이 가정에서는 새로운 대기 메시지가 누적되지 않는다.";
+        p.setAttribute("aria-valuetext", format(produce) + "건/s");
+        c.setAttribute("aria-valuetext", format(consume) + "건/s");
+      };
+      p.addEventListener("input", update);
+      c.addEventListener("input", update);
+      update();
+    } else if (kind === "troubleshooting") {
+      root.addEventListener("change", () => {
+        const selected = $<HTMLInputElement>("input:checked");
+        if (!selected) return;
+        const item = cases[Number(selected.value)];
+        $("[data-case-title]").textContent = item.title + " 확인 순서";
+        for (const row of root.querySelectorAll<HTMLElement>("[data-case-step]")) {
+          const step = item.steps[Number(row.dataset.caseStep)];
+          row.querySelector("[data-step-title]")!.textContent = step[0];
+          row.querySelector("[data-step-desc]")!.textContent = step[1];
+        }
+      });
+    } else if (kind === "quiz") {
+      const questions = [...root.querySelectorAll<HTMLElement>("[data-quiz-question]")];
+      const grade = $<HTMLButtonElement>("[data-grade]"), reset = $<HTMLButtonElement>("[data-reset]");
+      const update = () => {
+        const answered = questions.filter(q => q.querySelector("input:checked")).length;
+        $("[data-quiz-count]").textContent = answered + "/" + questions.length + " 응답";
+        $("[data-quiz-progress]").style.width = answered / questions.length * 100 + "%";
+        grade.disabled = answered !== questions.length;
+        for (const q of questions) q.querySelector<HTMLElement>("[data-feedback]")!.hidden = true;
+        reset.hidden = true;
+      };
+      root.addEventListener("change", update);
+      grade.addEventListener("click", () => {
+        let correct = 0;
+        for (const q of questions) {
+          const ok = q.querySelector<HTMLInputElement>("input:checked")?.value === q.dataset.answer;
+          if (ok) correct++;
+          const feedback = q.querySelector<HTMLElement>("[data-feedback]")!;
+          feedback.hidden = false;
+          const verdict = q.querySelector<HTMLElement>("[data-verdict]")!;
+          verdict.textContent = ok ? "정답. " : "오답. ";
+          verdict.style.color = ok ? "var(--source-success)" : "var(--source-danger)";
+        }
+        $("[data-quiz-count]").textContent = correct * 20 + " / 100점";
+        reset.hidden = false;
+      });
+      reset.addEventListener("click", () => {
+        for (const input of root.querySelectorAll<HTMLInputElement>("input[type=radio]")) input.checked = false;
+        update();
+      });
+      update();
+    }
+  }
+</script>

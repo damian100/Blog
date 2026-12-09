@@ -9,7 +9,7 @@ prerequisites: []
 related: []
 ---
 
-import ContainerLab from "@components/ContainerLab.astro";
+import ContainerSource from "@components/ContainerSource.astro";
 
 ## Overview
 
@@ -18,6 +18,8 @@ Docker는 애플리케이션과 실행 환경을 이미지로 패키징하고 �
 이 글은 컨테이너가 무엇인지 설명하는 데서 끝나지 않는다. 하나의 프로그램이 Linux 커널 위에서 격리되어 실행되는 과정, Kubernetes가 그 프로그램을 배포하는 과정, 사용자 요청이 도달하는 과정, 데이터가 디스크에 기록되는 과정까지 연결한다.
 
 모든 IP 주소, 경로, 서비스 이름, 로그, 장애 상황은 공개용으로 재구성한 가상 예시다. 특정 제품이나 실제 운영 환경의 설정을 설명하거나 실습을 수행한 결과를 보고하는 글은 아니다. 명령어는 자신의 실습 클러스터 또는 접근 권한을 부여받은 환경에서 사용한다.
+
+<ContainerSource kind="roadmap" />
 
 | 계층 | 이해할 내용 |
 | --- | --- |
@@ -51,27 +53,7 @@ Docker는 애플리케이션과 실행 환경을 이미지로 패키징하고 �
 
 가상머신(VM)은 가상 하드웨어 위에서 Guest OS를 실행한다. 각각의 VM은 자신만의 커널과 운영체제 상태를 가진다. 네이티브 Linux 컨테이너는 별도의 게스트 커널을 부팅하지 않고 동일한 Linux 커널이 제공하는 격리 기능을 이용한다.
 
-```mermaid
-flowchart TB
-  accTitle: Virtual machines and Linux containers
-  accDescr: 가상머신은 별도 게스트 커널을 사용하지만 Linux 컨테이너는 공통 커널 위에서 격리된 프로세스를 실행한다.
-  subgraph VM["Virtual machines"]
-    direction TB
-    A["App A + libraries"] --> GA["Guest kernel A"]
-    B["App B + libraries"] --> GB["Guest kernel B"]
-    GA --> HV["Hypervisor"]
-    GB --> HV
-    HV --> HW1["Hardware"]
-  end
-  subgraph CT["Native Linux containers"]
-    direction TB
-    C["App A + libraries"] --> K["Shared Linux kernel"]
-    D["App B + libraries"] --> K
-    R["Container runtime"] -. "환경 구성" .-> C
-    R -. "환경 구성" .-> D
-    K --> HW2["Hardware"]
-  end
-```
+<ContainerSource kind="vm" />
 
 | 구분 | 가상머신 | Linux 컨테이너 |
 | --- | --- | --- |
@@ -100,22 +82,7 @@ Linux 컨테이너의 핵심은 프로세스가 사용할 수 있는 자원과 �
 | CGROUP | Cgroup 계층의 가시성 |
 | TIME | 지원되는 일부 시스템 시계 |
 
-```mermaid
-flowchart TB
-  accTitle: Namespace isolation
-  accDescr: 서로 다른 PID, Mount, Network Namespace를 사용하는 두 프로세스가 하나의 Linux 커널을 공유한다.
-  subgraph host["Host Linux"]
-    direction TB
-    A["Container A<br/>PID 1 · port 8080 · /"]
-    B["Container B<br/>PID 1 · port 8080 · /"]
-    X["Host PID 4201"]
-    Y["Host PID 5328"]
-    A --> X
-    B --> Y
-    X --> K["Linux kernel"]
-    Y --> K
-  end
-```
+<ContainerSource kind="namespace" />
 
 PID Namespace가 다른 프로세스는 자신의 환경에서 각각 PID 1로 보일 수 있다. 호스트의 상위 PID Namespace에서는 두 프로세스의 다른 PID를 관찰할 수 있다. 독립적인 Network Namespace라면 각각 같은 포트를 사용할 수도 있다.
 
@@ -127,7 +94,7 @@ PID Namespace가 다른 프로세스는 자신의 환경에서 각각 PID 1로 �
 
 Namespace는 보이는 범위를 분리하고, Control Groups(Cgroups)는 CPU 시간, 메모리, I/O 등 프로세스 그룹의 자원 사용을 계측하고 제어한다. 메모리 한도는 설정한 양만큼의 RAM을 컨테이너에 선점해서 할당한다는 뜻이 아니다. 실제 사용량은 워크로드에 따라 달라지며, 한도에 도달하면 메모리 회수 또는 OOM 종료가 일어날 수 있다.
 
-<ContainerLab kind="memory" />
+<ContainerSource kind="memory" />
 
 Kubernetes의 CPU/메모리 requests와 limits도 이 개념과 연결된다. requests는 스케줄링과 자원 배분의 기준이고, limits는 해당 자원에 적용되는 실행 제한이다. CPU 한도를 넘으려 하면 일반적으로 CPU 사용 시간이 제한되고, 메모리 한도는 OOM 종료로 이어질 수 있다. [Control Group v2](https://docs.kernel.org/admin-guide/cgroup-v2.html)
 
@@ -135,30 +102,11 @@ Kubernetes의 CPU/메모리 requests와 limits도 이 개념과 연결된다. re
 
 Dockerfile은 이미지의 빌드 방법을 기술한다. Image는 애플리케이션과 사용자 공간 파일, 실행 설정을 포함하는 배포 단위다. Container는 그 이미지를 기반으로 생성한 실행 환경이다. 중지된 컨테이너도 존재할 수 있으며 하나의 컨테이너에서 여러 프로세스가 동작할 수 있다.
 
-```mermaid
-flowchart LR
-  accTitle: Image and container lifecycle
-  accDescr: Dockerfile로 생성한 이미지를 Registry에 저장하거나 여러 컨테이너로 실행한다.
-  F["Dockerfile"] -->|"build"| I["Image"]
-  I <-->|"push / pull"| R["Registry"]
-  I -->|"run"| A["Container A"]
-  I -->|"run"| B["Container B"]
-```
+<ContainerSource kind="image" />
 
 이미지는 읽기 전용 레이어를 공유할 수 있고, 컨테이너에는 개별적인 쓰기 레이어가 추가된다. OverlayFS를 사용하는 경우 여러 레이어를 하나의 파일시스템처럼 보여 준다. 하위 레이어의 파일을 처음 수정할 때 상위 쓰기 레이어로 복사하는 동작을 Copy-on-Write라고 한다.
 
-```mermaid
-flowchart TB
-  accTitle: Shared image layers
-  accDescr: 두 컨테이너는 같은 읽기 전용 이미지 레이어를 공유하지만 각자의 쓰기 레이어는 분리되어 있다.
-  A["Container A<br/>Writable layer"] --> L1
-  B["Container B<br/>Writable layer"] --> L1
-  subgraph image["Shared read-only layers"]
-    direction TB
-    L1["Application files"] --> L2["Dependencies"]
-    L2 --> L3["Runtime and base image"]
-  end
-```
+<ContainerSource kind="layers" />
 
 컨테이너 A에서 이미지에 포함된 설정 파일을 바꾸더라도 일반적으로 원본 이미지나 컨테이너 B의 쓰기 레이어는 바뀌지 않는다. 하지만 명시적으로 공유 마운트한 파일은 영향을 줄 수 있다. 컨테이너를 단순히 중지하는 것과 삭제하는 것도 다르다. 삭제하면 쓰기 레이어가 제거될 수 있으므로 중요한 데이터는 별도 저장소에 보존한다. [Docker storage drivers](https://docs.docker.com/engine/storage/drivers/)
 
@@ -173,17 +121,7 @@ docker logs demo-web
 docker inspect demo-web
 ```
 
-```mermaid
-flowchart TD
-  accTitle: Docker runtime stack
-  accDescr: Docker CLI에서 daemon을 거쳐 containerd와 runc가 컨테이너 실행 환경을 만들고 Linux 커널이 프로세스를 실행한다.
-  CLI["Docker CLI"] -->|"Docker API"| D["dockerd"]
-  D --> C["containerd"]
-  C --> S["containerd shim"]
-  S --> R["OCI runtime: runc"]
-  R --> K["Linux kernel"]
-  K --> P["Isolated application process"]
-```
+<ContainerSource kind="runtime" />
 
 일반적인 Docker Engine 구성에서 dockerd는 이미지와 네트워크, 컨테이너를 관리한다. containerd는 이미지 및 컨테이너 생명주기와 실행 관리를 담당하고, shim과 runc 같은 OCI 런타임이 실행 과정에 관여한다. 런타임 구성은 플랫폼과 버전에 따라 달라질 수 있다.
 
@@ -209,31 +147,7 @@ Kubernetes가 제공하는 것은 운영 자동화의 기반이다. 자동 확�
 
 클러스터(Cluster)는 Kubernetes가 관리하는 전체 환경이다. Node는 Pod를 실행할 수 있는 물리 서버 또는 가상 머신이다. Control Plane은 전체 상태와 배치·조정 작업을 관리한다. 단일 Node 환경에서는 관리 기능과 워크로드 실행 기능이 같은 서버에 있을 수도 있다.
 
-```mermaid
-flowchart TB
-  accTitle: Kubernetes control plane and worker nodes
-  accDescr: API Server가 관리 요청과 상태를 중개하며 각 노드의 kubelet과 런타임이 Pod를 실행한다.
-  U["kubectl / GitOps"] --> API
-  subgraph CP["Control Plane"]
-    direction TB
-    API["API Server"] <--> ET["etcd / state store"]
-    SC["Scheduler"] <--> API
-    CM["Controllers"] <--> API
-  end
-  API <--> K1
-  API <--> K2
-  subgraph N1["Node A"]
-    direction TB
-    K1["kubelet"] --> R1["Container runtime"]
-    R1 --> P1["Pod A"]
-    R1 --> P2["Pod B"]
-  end
-  subgraph N2["Node B"]
-    direction TB
-    K2["kubelet"] --> R2["Container runtime"]
-    R2 --> P3["Pod C"]
-  end
-```
+<ContainerSource kind="cluster" />
 
 | 구성 요소 | 담당 역할 |
 | --- | --- |
@@ -253,7 +167,7 @@ K3s는 이러한 역할을 경량화된 배포판에 통합하며, 데이터 저
 
 Kubernetes에 원하는 상태(Desired State)를 선언하면 컨트롤러는 현재 상태(Current State)를 관찰하고 차이를 줄이기 위한 작업을 수행한다. 예를 들어 Deployment가 관리하는 ReplicaSet의 목표가 Pod 3개인데 하나가 삭제되어 2개만 남으면, 컨트롤러가 대체 Pod를 생성하도록 조정한다.
 
-<ContainerLab kind="reconcile" />
+<ContainerSource kind="reconcile" />
 
 컨테이너 프로세스만 비정상 종료되면 kubelet이 재시작 정책에 따라 기존 Pod 내에서 컨테이너를 다시 실행할 수도 있다. Pod 교체와 컨테이너 재시작은 같은 동작이 아니다. 컨트롤러는 애플리케이션 자체의 논리 오류나 데이터 손상을 자동으로 해결하지 못한다.
 
@@ -287,30 +201,7 @@ flowchart TD
 
 물리적 배치 계층은 Cluster → Node → Pod → Container로 이해할 수 있다. Pod는 같은 Node에 함께 배치되는 하나 이상의 컨테이너 그룹이며 최소 배포 단위다.
 
-```mermaid
-flowchart TB
-  accTitle: Node Pod and container hierarchy
-  accDescr: 한 노드에는 여러 Pod가 배치되고 같은 Pod의 컨테이너는 네트워크를 공유하며 필요에 따라 볼륨을 함께 마운트한다.
-  subgraph CL["Cluster"]
-    direction TB
-    subgraph N1["Node A"]
-      subgraph P1["Pod A · IP A"]
-        C1["Application"]
-        C2["Sidecar"]
-        V["Shared volume"]
-        C1 <-->|"localhost"| C2
-        C1 --- V
-        C2 --- V
-      end
-      subgraph P2["Pod B · IP B"]
-        C3["Worker"]
-      end
-    end
-    subgraph N2["Node B"]
-      P3["Pod C"]
-    end
-  end
-```
+<ContainerSource kind="pod" />
 
 같은 Pod의 컨테이너는 일반적으로 네트워크 Namespace를 공유해 localhost로 통신한다. 따라서 같은 Pod의 두 컨테이너가 동시에 동일한 IP와 포트를 독점해서 사용할 수는 없다. 파일시스템이나 PID 공간까지 항상 공유되는 것은 아니다. 저장소 공유는 각 컨테이너의 볼륨 마운트 설정에 따른다.
 
@@ -332,22 +223,7 @@ Kubernetes Namespace는 Linux Namespace와 다른 개념이다. Kubernetes에서
 
 Deployment의 Pod는 교체 가능하게 설계되는 경우가 많다. StatefulSet은 순번 기반 이름과 안정적인 식별자가 필요한 데이터베이스 등에서 유용하며, 각 인스턴스의 PVC를 별도로 생성하도록 구성할 수 있다.
 
-```mermaid
-flowchart TB
-  accTitle: Deployment and StatefulSet comparison
-  accDescr: Deployment는 ReplicaSet으로 교체 가능한 Pod를 관리하고 StatefulSet은 안정적인 Pod 식별자와 개별 PVC를 연결할 수 있다.
-  subgraph stateless["Stateless workload"]
-    D["Deployment"] --> R["ReplicaSet"]
-    R --> W1["web-abc"]
-    R --> W2["web-def"]
-  end
-  subgraph stateful["Stateful workload"]
-    S["StatefulSet"] --> DB1["db-0"]
-    S --> DB2["db-1"]
-    DB1 --- V1["PVC 0"]
-    DB2 --- V2["PVC 1"]
-  end
-```
+<ContainerSource kind="workload" />
 
 StatefulSet 자체가 데이터베이스 복제나 자동 데이터 복구를 제공하지는 않는다. 복제와 일관성은 애플리케이션과 스토리지의 설계에 의존한다.
 
@@ -359,15 +235,7 @@ ConfigMap과 Secret은 이미지와 환경별 설정을 분리한다. Secret의 
 
 Pod는 재생성될 때 IP 주소가 달라질 수 있다. 다른 서비스가 특정 Pod IP에 직접 의존하면 배포나 장애 복구 시 접근이 끊길 수 있다. Kubernetes Service는 안정적인 접근 지점을 제공하는 API 객체다.
 
-```mermaid
-flowchart TB
-  accTitle: Service and Pod endpoints
-  accDescr: 클라이언트는 안정적인 Service 주소를 사용하며 해당 Service의 EndpointSlice가 실제 Pod 접근 대상을 나타낸다.
-  C["Client"] --> S["Service<br/>10.43.0.10:80"]
-  S --> P1["Pod A<br/>10.42.0.11:8080"]
-  S --> P2["Pod B<br/>10.42.0.12:8080"]
-  ES["EndpointSlice<br/>backend addresses"] -. "대상 정보" .-> S
-```
+<ContainerSource kind="service" />
 
 일반적인 selector 기반 Service는 Label Selector에 맞는 Pod와 연결되며 EndpointSlice에 대상 주소와 상태 정보가 기록된다. Service 자체가 모든 트래픽을 받는 별도 애플리케이션 프로세스라는 의미는 아니다. 실제 전달은 kube-proxy 또는 다른 네트워크 구현의 규칙에 의해 이루어진다.
 
@@ -404,18 +272,7 @@ Headless Service는 ClusterIP를 할당하지 않고 엔드포인트 발견을 �
 
 Ingress는 HTTP/HTTPS 요청의 호스트와 URL 경로 등에 따른 라우팅 규칙이다. 실제 요청 처리는 Traefik이나 다른 Ingress Controller가 수행한다. 베어메탈 환경에서는 MetalLB 같은 구현으로 LoadBalancer Service에 외부 IP를 제공할 수 있다.
 
-```mermaid
-flowchart TD
-  accTitle: External HTTP request
-  accDescr: 사용자가 외부 접근 주소로 접속하면 Ingress Controller가 경로를 판단하고 대상 Service 또는 엔드포인트를 통해 애플리케이션에 요청을 전달한다.
-  U["Browser · HTTPS"] --> V["External Service IP"]
-  M["MetalLB"] -. "IP 할당 및 광고" .-> V
-  V --> T["Ingress Controller<br/>Traefik"]
-  I["Ingress rules"] -. "API에서 관찰" .-> T
-  T --> S["Application Service"]
-  S --> P["Web Pod"]
-  N["CNI network"] -. "Pod 연결" .-> P
-```
+<ContainerSource kind="request" />
 
 | 구성 요소 | 담당 역할 |
 | --- | --- |
@@ -487,16 +344,7 @@ emptyDir는 같은 Pod의 컨테이너 사이에서 파일을 공유하거나 �
 | StorageClass | 저장소 종류 및 동적 프로비저닝 방식 |
 | CSI | 지원되는 스토리지와 Kubernetes를 연결하는 인터페이스 |
 
-```mermaid
-flowchart TD
-  accTitle: Persistent storage binding
-  accDescr: Pod가 PVC를 참조하면 바인딩된 PV가 실제 스토리지를 나타내며 노드에서 마운트된 경로로 파일을 읽고 쓴다.
-  P["Pod spec"] --> C["PVC"]
-  C -->|"Bound"| V["PV"]
-  SC["StorageClass"] -. "동적 프로비저닝" .-> V
-  V --> D["Local disk / remote storage"]
-  P -. "노드에서 마운트" .-> D
-```
+<ContainerSource kind="volume" />
 
 PV와 PVC는 저장 공간을 연결하고 관리하기 위한 리소스이지 애플리케이션의 파일 읽기·쓰기가 순서대로 통과하는 중계 프로세스가 아니다. 볼륨이 마운트된 뒤 애플리케이션은 일반적인 파일시스템 인터페이스를 사용한다.
 
@@ -505,6 +353,8 @@ PV의 Reclaim Policy, PVC 보존 설정, 실제 저장소 상태에 따라 데�
 ### 5.3 Hot / Warm Storage
 
 대용량 로그 시스템에서는 최근 데이터와 오래된 데이터를 접근 빈도와 I/O 특성에 따라 다른 계층에 보관할 수 있다.
+
+<ContainerSource kind="hotwarm" />
 
 | 구분 | Hot | Warm |
 | --- | --- | --- |
@@ -520,21 +370,7 @@ Hot/Warm의 실제 매체와 데이터 이동 기준은 워크로드에 따라 �
 
 컨테이너와 Kubernetes를 함께 사용하는 이유를 이해하기 위해 범용적인 보안 로그 분석 시스템을 가정한다. 다음은 각 기술을 연결해 보기 위한 가상의 구성으로 실제 상용 제품의 내부 구조가 아니다.
 
-```mermaid
-flowchart TD
-  accTitle: Illustrative SIEM data pipeline
-  accDescr: 로그 수집기에서 필터링과 메시지 큐를 거쳐 파싱 및 적재를 수행하고 분석 및 조회에 활용하는 가상 로그 처리 시스템이다.
-  L["Servers / firewalls / applications"] --> C["Collector"]
-  C --> F["Filter"]
-  F --> Q1["Kafka · raw events"]
-  Q1 --> P["Parser / normalizer"]
-  P --> Q2["Kafka · normalized events"]
-  Q2 --> W["Loader"]
-  W --> DB["ClickHouse"]
-  Q2 --> A["Stream analysis"]
-  DB --> UI["Search / dashboard"]
-  A --> AL["Alert"]
-```
+<ContainerSource kind="pipeline" />
 
 수집기는 장비 또는 애플리케이션에서 로그를 수신한다. 필터는 필요한 이벤트를 선택한다. 파서는 서로 다른 형식의 로그에서 공통 필드를 추출하고 정규화한다. 적재기는 정규화된 데이터를 데이터베이스에 기록한다. 분석기는 별도 규칙으로 이벤트를 탐지하고 상관분석할 수 있다.
 
@@ -562,7 +398,7 @@ timestamp=2026-12-09T02:30:00Z src=192.0.2.10 dst=198.51.100.20 dport=443 action
 
 수집 속도와 처리 속도는 언제나 같지 않다. Kafka는 토픽과 파티션에 이벤트를 보관하여 생산자와 소비자 사이의 결합도를 낮추고 처리 속도의 차이를 완충할 수 있다. 메시지 보존과 재처리 가능 범위는 보존 정책, 복제 및 소비자 설정에 따라 달라진다.
 
-<ContainerLab kind="lag" />
+<ContainerSource kind="lag" />
 
 Consumer Lag는 일반적으로 각 파티션의 최신 로그 오프셋과 소비자 그룹의 커밋된 오프셋 차이로 파악한다. 위 시뮬레이션은 유입량과 처리량이 일정하고 초기 대기 메시지가 없다고 가정한다. 실제 지표에는 파티션별 편차, 커밋 주기, 재처리 등의 요인이 존재한다.
 
@@ -590,15 +426,7 @@ Lag가 증가한다고 곧바로 Kafka 장애로 결론 내릴 수 없다. 소�
 
 Helm은 관련 Kubernetes 리소스를 Chart라는 패키지로 관리하며 values를 통해 배포 환경에 맞는 설정을 전달한다. Argo CD는 Git 등의 선언된 애플리케이션 구성과 클러스터의 실제 상태를 비교하고 동기화한다.
 
-```mermaid
-flowchart TD
-  accTitle: GitOps reconciliation
-  accDescr: Git의 선언과 실제 클러스터 상태를 Argo CD가 비교하고 승인된 방식으로 변경을 동기화한다.
-  G["Git / manifests / Helm chart"] --> A["Argo CD"]
-  A -->|"Sync"| K["Kubernetes API"]
-  K -. "Observe live state" .-> A
-  K --> D["Workloads and services"]
-```
+<ContainerSource kind="gitops" />
 
 | Argo CD 표시 | 의미 |
 | --- | --- |
@@ -612,18 +440,7 @@ flowchart TD
 
 ### 7.2 Monitoring과 Logging
 
-```mermaid
-flowchart LR
-  accTitle: Observability stack
-  accDescr: Prometheus는 수치 메트릭, Fluent Bit과 Loki는 운영 로그를 처리하며 Grafana에서 조회한다.
-  A["Application and Node metrics"] --> P["Prometheus"]
-  S["Kubernetes object state"] --> K["kube-state-metrics"]
-  K --> P
-  L["Container stdout/stderr"] --> F["Fluent Bit"]
-  F --> O["Loki"]
-  P --> G["Grafana"]
-  O --> G
-```
+<ContainerSource kind="monitoring" />
 
 Prometheus는 메트릭의 시계열 데이터를 수집하고 저장한다. kube-state-metrics는 Kubernetes 객체의 상태를 메트릭으로 노출한다. Fluent Bit은 로그 수집과 전달을 담당하고 Loki는 로그를 저장하고 조회하는 데 사용할 수 있다. Grafana는 여러 데이터 소스를 대시보드로 시각화한다.
 
@@ -632,6 +449,8 @@ Prometheus는 메트릭의 시계열 데이터를 수집하고 저장한다. kub
 ## 8. 운영 및 장애 분석
 
 ### 8.1 상태 읽기
+
+<ContainerSource kind="k9s" />
 
 `Running`이라는 표시만으로 서비스 전체가 정상이라고 단정할 수 없다. READY, RESTARTS, Events, 컨테이너의 종료 이유, 의존 서비스와 네트워크의 상태를 함께 확인한다.
 
@@ -712,7 +531,7 @@ K9s는 Kubernetes 리소스를 터미널 UI에서 탐색하는 도구다. CLI에
 
 장애가 발생했을 때 가장 먼저 해야 하는 것은 재설치나 재시작이 아니라 증상의 범위를 좁히는 일이다. 어떤 기능이 실패하는지, 마지막으로 정상 동작한 시점은 언제인지, 그 기능이 의존하는 서비스는 무엇인지 파악한다.
 
-<ContainerLab kind="troubleshooting" />
+<ContainerSource kind="troubleshooting" />
 
 웹 자체에 접속할 수 없는 문제와 로그인만 실패하는 문제는 조사 시작점이 다르다. 로그 검색이 안 되는 경우는 수집·전송·파싱·적재·조회 단계 중 어디까지 데이터가 존재하는지 확인해야 한다. Pod가 반복 재시작될 때는 상태와 이전 실행 로그, 이벤트를 기록한 뒤 조치한다.
 
@@ -720,16 +539,7 @@ K9s는 Kubernetes 리소스를 터미널 UI에서 탐색하는 도구다. CLI에
 
 가상의 실습 환경에서 Node의 파일시스템이 가득 차면 kubelet이 DiskPressure 상태를 보고하고 설정된 퇴거 조건에 따라 Pod를 퇴거시킬 수 있다. Controller가 대체 Pod를 생성해도 저장 공간 문제가 해소되지 않으면 계속 실패하거나 Pending 상태로 남을 수 있다.
 
-```mermaid
-flowchart TD
-  accTitle: Disk pressure and pod eviction
-  accDescr: 디스크 여유 공간 부족이 노드 압박과 Pod 퇴거로 이어지며 원인 해결 전에는 대체 Pod도 영향을 받을 수 있다.
-  D["Disk or inode exhaustion"] --> K["Node DiskPressure"]
-  K --> E["Eviction"]
-  E --> R["Controller reconciliation"]
-  R --> P["Replacement Pod"]
-  P -. "압박이 지속되면 재발 가능" .-> K
-```
+<ContainerSource kind="eviction" />
 
 재설치 이전에 용량과 inode, Node 이벤트, 이미지 및 로그 보존 정책을 점검한다. 파일을 삭제하거나 저장 정책을 바꾸기 전에 영향 범위와 백업 여부를 확인한다. [Node-pressure eviction](https://kubernetes.io/docs/concepts/scheduling-eviction/node-pressure-eviction/)
 
@@ -767,7 +577,7 @@ Kubernetes RBAC는 API 요청 권한을 관리하고, NetworkPolicy는 지원되
 
 다음 질문은 위 내용을 읽은 뒤 스스로 확인하는 용도다. 모든 문항의 답을 선택하고 채점하면 각 답의 이유를 확인할 수 있다.
 
-<ContainerLab kind="quiz" />
+<ContainerSource kind="quiz" />
 
 ## Summary
 
