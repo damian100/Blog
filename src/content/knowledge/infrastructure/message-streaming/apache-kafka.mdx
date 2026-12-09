@@ -1,0 +1,498 @@
+---
+title: "Apache Kafka"
+description: "분산 로그의 기본 구조부터 Producer, Consumer, 디스크 저장, 복제와 KRaft, Kubernetes 운영 및 장애 분석까지."
+date: "2026-12-09"
+category: "Infrastructure"
+topic: "Message Streaming"
+order: 10
+prerequisites: []
+related:
+  - infrastructure/container-and-orchestration/docker-and-kubernetes
+---
+
+import KafkaFigure from "@components/KafkaFigure.astro";
+import KafkaLab from "@components/KafkaLab.astro";
+
+## Overview
+
+Apache Kafka는 대량의 이벤트를 수집하고 저장하며 여러 시스템에서 독립적으로 읽을 수 있게 하는 분산 이벤트 스트리밍 플랫폼이다. 핵심은 단순한 메시지 중계가 아니라 **분산 로그(Distributed Log)**다.
+
+보안 로그를 수집하는 시스템이 초당 10,000개의 이벤트를 생성하지만 분석 시스템은 8,000개만 처리한다고 가정해 보자. Kafka는 수집과 분석을 분리하여 각 시스템이 독립적으로 동작하도록 한다. 다만 유입량이 지속적으로 처리량보다 크다면 저장 공간과 지연 문제가 발생한다.
+
+<KafkaFigure kinds={["overview"]} caption="Producer → Kafka Cluster → Consumer. 이벤트 생산과 소비를 분리한다." />
+
+이 글은 하나의 Record가 생성되고, 전송되고, 디스크에 기록되며, 다른 애플리케이션에서 소비되는 과정을 따라간다. 마지막에는 Kubernetes 환경에서 장애가 발생했을 때 어느 계층을 조사해야 하는지 연결한다.
+
+9개 학습 자료에서 주요 설명과 원본 SVG를 선별하여 통합했다. 모든 데이터, 서비스 이름, 주소 및 장애 사례는 가상 예시다. 시뮬레이션은 개념 이해용 모델이며 실제 클러스터에 연결되지 않는다. 내부 구현 설명은 주로 Kafka 4.0 계열의 Java 클라이언트를 기준으로 한다. 세부 기본값과 CLI 옵션은 사용하는 버전에서 확인해야 한다.
+
+## 1. Kafka의 기본 구조
+
+### Broker, Topic, Partition, Offset
+
+| 용어 | 의미 |
+| --- | --- |
+| Producer | Record를 생성하고 발행하는 클라이언트 |
+| Consumer | Record를 가져와 처리하는 클라이언트 |
+| Broker | Partition Replica 저장 및 요청 처리 |
+| Topic | 관련 이벤트를 분류하는 논리적 이름 |
+| Partition | Topic을 분할한 독립적인 순서 있는 로그 |
+| Offset | Partition 안에서 Record의 논리적 위치 |
+| Replica | 같은 Partition의 복제본 |
+
+<KafkaFigure kinds={["partitions"]} caption="Topic은 여러 Partition으로 나뉘고, Offset은 Partition별로 독립적이다." />
+
+예를 들어 security-logs Topic의 Partition 0, 1, 2에서 Offset 0은 각각 다른 Record를 가리킨다. Kafka는 한 Partition 내부의 로그 순서를 유지하지만 여러 Partition에 걸친 전역 순서는 보장하지 않는다. Partition을 여러 Broker에 분산하면 저장과 소비를 병렬화할 수 있다. Partition 수와 Replica 수는 별개의 개념이다.
+
+### 분산 로그와 데이터 보존
+
+Consumer가 Record를 읽어도 Kafka는 즉시 삭제하지 않는다. 데이터는 보존 정책에 따라 유지되므로 과거 Offset에서 재처리하거나 서로 다른 Consumer Group이 같은 이벤트를 독립적으로 소비할 수 있다. 일반적인 메시지 큐에도 다양한 보존·구독 기능이 존재하지만 Kafka에서는 로그의 보존과 읽기 위치가 독립적으로 관리되는 점이 중요하다.
+
+<KafkaFigure kinds={["siem"]} caption="가상의 SIEM 로그 처리 아키텍처. 특정 상용 제품의 내부 구성이 아니다." />
+
+수집기는 원본 로그를 발행하고 Parser는 이를 소비하여 정규화한다. 정규화된 이벤트는 별도 Topic을 통해 탐지 엔진과 저장 서비스가 소비할 수 있다. Kafka는 처리 속도 차이를 완충하고 직접적인 서비스 간 결합도를 줄이는 대신 새로운 공통 의존점을 만든다.
+
+## 2. Producer Internals
+
+### 전체 아키텍처
+
+Java Producer의 `send()` 호출은 일반적으로 Record 준비와 메모리 버퍼 적재를 수행한다. 백그라운드 Sender Thread가 실제 요청을 보낸다. Metadata 또는 버퍼를 기다리는 상황에서는 호출이 블록될 수 있다.
+
+<KafkaFigure kinds={["producer"]} caption="Producer 내부의 Application Thread, Record Accumulator, Sender Thread와 Broker." />
+
+### Bootstrap Server와 Metadata
+
+```properties
+bootstrap.servers=kafka-0:9092,kafka-1:9092,kafka-2:9092
+```
+
+Bootstrap Server는 최초 클러스터 발견에 사용하는 Broker 주소다. Producer는 접속 후 Metadata를 조회하여 Topic과 Partition의 구성, Leader 및 Broker 접근 주소를 알아낸다. 이후 Metadata에 있는 실제 Leader의 주소로 Produce Request를 전송한다. Leader가 바뀌거나 Metadata가 오래되면 이를 갱신하고 재시도한다.
+
+### Record Key, Serialization, Partitioner
+
+Record에는 Topic, Key, Value, Timestamp, Headers 및 선택적인 Partition 정보가 포함된다. Serializer는 Key와 Value 객체를 바이트 배열로 변환한다.
+
+```java
+ProducerRecord<String, String> record =
+    new ProducerRecord<>("security-logs", "firewall-01", "connection denied");
+producer.send(record);
+```
+
+<KafkaFigure kinds={["partitioner"]} caption="Partition 선택의 논리적 과정. 실제 기본 분배 동작은 클라이언트 버전과 구성에 따라 달라진다." />
+
+Partition을 직접 지정하거나 사용자 정의 Partitioner를 사용할 수 있다. 기본 Key 기반 분배는 직렬화된 Key의 해시를 이용한다. Key가 없는 경우 기본 sticky/adaptive 분배 등 Batch 효율을 고려한 방식이 사용될 수 있다. 같은 Key를 같은 Partition에 배치하는 것은 장비별 이벤트 순서 유지에 유용하지만 특정 Key에 부하가 몰릴 수 있다.
+
+### Record Accumulator, Batch와 Compression
+
+Record Accumulator는 **Broker가 아닌 Producer 프로세스 내부 메모리**에 존재한다. 직렬화와 Partition 결정이 끝난 Record를 Partition별 Batch에 추가하고 Sender가 전송할 준비가 된 Batch를 Broker별로 모은다.
+
+<KafkaFigure kinds={["accumulator"]} caption="Partition별 Batch와 Producer Buffer Pool." />
+
+| 설정 | 의미 |
+| --- | --- |
+| batch.size | Partition별 Batch의 목표 크기 |
+| linger.ms | Batch를 모으기 위해 기다릴 수 있는 시간 |
+| buffer.memory | 전송 대기 Record 버퍼의 메모리 예산 |
+| max.block.ms | send 등에서 Metadata·버퍼를 기다리는 최대 시간 |
+| compression.type | Batch의 Record 데이터 압축 방식 |
+| delivery.timeout.ms | Record 전송 결과를 보고하기까지 허용되는 시간 |
+
+Batch는 메시지마다 개별 요청을 보내는 비용을 줄인다. 압축은 Batch의 Record 영역에 적용된다. 처리량 향상과 대기 시간 사이의 트레이드오프를 고려해야 한다.
+
+<KafkaLab kind="batch" />
+
+### Leader Broker 전송과 acks
+
+Sender가 Kafka Wire Protocol의 Produce Request를 보내면 Leader는 요청을 검증하고 로그에 Record Batch를 추가한다. Follower는 Fetch 요청으로 Leader의 데이터를 복제한다.
+
+| 설정 | 성공 응답 기준 | 주의 사항 |
+| --- | --- | --- |
+| acks=0 | Broker 응답을 기다리지 않음 | 실제 저장 여부 확인 불가 |
+| acks=1 | Leader가 자신의 로그에 추가하고 응답 | 복제 전 Leader 장애 시 유실 가능 |
+| acks=all | 현재 ISR의 복제 조건 충족 | min.insync.replicas와 함께 고려 |
+
+<KafkaFigure kinds={["acks-all"]} caption="acks=all의 복제 확인 과정. ACK는 물리 디스크 fsync 완료를 의미하지 않는다." />
+
+acks=all은 Replication Factor에 지정된 모든 Replica가 항상 응답해야 한다는 의미가 아니다. 현재 ISR의 복제 조건을 확인한다. min.insync.replicas는 acks=all 쓰기를 성공 처리하기 위한 최소 ISR 수를 제한하며 Leader 자신도 ISR에 포함된다.
+
+### Retry와 Idempotent Producer
+
+Broker가 Record를 저장했지만 ACK가 유실되면 Producer는 저장 실패와 응답 유실을 구분하기 어렵다. 멱등성이 없는 경우 같은 Record를 재전송하여 중복 저장될 수 있다.
+
+<KafkaFigure kinds={["retry-duplicate","idempotence"]} caption="ACK 유실에 의한 중복과 Producer ID, Epoch, Sequence Number 기반의 중복 방지." />
+
+Idempotent Producer는 Producer ID(PID), Producer Epoch, Partition별 Sequence Number를 이용해 Broker가 중복 전송을 식별할 수 있게 한다. Java Producer의 멱등성에는 acks=all, 양수 retries, max.in.flight.requests.per.connection이 5 이하인 등의 호환 조건이 필요하다. 지원 버전에서 충돌 설정이 없다면 기본 활성화될 수 있다.
+
+멱등성이 없고 여러 요청이 동시에 진행되면 먼저 보낸 Batch가 재시도되는 동안 뒤의 Batch가 먼저 저장될 수 있다. Producer 멱등성은 별도의 새 Record로 생성된 동일 이벤트나 외부 DB의 중복 저장까지 자동으로 방지하지 않는다.
+
+## 3. Consumer Internals
+
+### Consumer Group과 Group Coordinator
+
+같은 Consumer Group의 Consumer들은 Partition을 나누어 처리하고 서로 다른 Group은 동일 Topic을 독립적으로 읽는다. Group Coordinator는 그룹 멤버십, 할당 조정, Offset Commit 등을 관리하는 Broker 측 역할이다.
+
+<KafkaFigure kinds={["consumer"]} caption="Consumer Group, Group Coordinator와 Partition의 관계." />
+
+Classic Group Protocol에서 Consumer는 Coordinator를 찾고 그룹에 가입한 후 할당 정보를 얻는다. 새로운 Consumer Group Protocol에서는 세부적인 조정 방식이 다르므로 같은 요청 순서로 동작한다고 가정하지 않는다.
+
+### Partition Assignment와 Rebalancing
+
+일반적인 Consumer Group에서는 하나의 Partition을 같은 그룹의 여러 Consumer가 동시에 담당하지 않는다. Consumer 수가 Partition 수보다 많아지면 일부 Consumer가 유휴 상태가 된다.
+
+<KafkaLab kind="assignment" />
+
+실제 할당 전략으로 Range, RoundRobin, Sticky, Cooperative Sticky 등이 있다. 멤버 가입·탈퇴, 장애, 구독 구성 변화 등으로 Rebalancing이 발생할 수 있다. Classic Protocol의 Eager 방식은 전체 할당을 반환할 수 있고 Cooperative 방식은 이동이 필요한 할당을 점진적으로 변경한다. Heartbeat와 session timeout, max.poll.interval.ms의 관계를 함께 확인해야 한다. 새 Consumer Protocol에서는 일부 타이밍 설정이 Broker에서 관리된다.
+
+### Poll과 Fetch
+
+poll()은 클라이언트가 소비 과정에서 데이터를 반환하는 API다. 매 poll이 Broker Fetch Request 한 건과 일대일로 대응하지는 않는다. 클라이언트의 버퍼에 데이터가 준비되어 있다면 이를 반환할 수 있다.
+
+| 설정 | 의미 |
+| --- | --- |
+| fetch.min.bytes | Fetch 응답에 원하는 최소 데이터량 |
+| fetch.max.wait.ms | 최소 데이터량을 기다리는 최대 시간 |
+| max.partition.fetch.bytes | Partition별 Fetch 데이터량 제한 기준 |
+| max.poll.records | 한 poll이 반환하는 최대 Record 수 |
+| max.poll.interval.ms | poll 호출 간 최대 허용 시간 |
+
+Fetch 자체가 정상이어도 Consumer의 후속 처리나 외부 DB 저장이 느리면 처리 지연 및 Rebalancing이 발생할 수 있다.
+
+### Offset과 Offset Commit
+
+Consumer Position은 다음에 읽을 위치다. Committed Offset은 재시작 또는 할당 변경 시 소비를 이어가기 위한 저장 위치다. 마지막으로 성공 처리한 Record의 Offset이 99라면 보통 다음 위치인 100을 Commit한다.
+
+<KafkaFigure kinds={["offset","commit"]} caption="현재 Position, Committed Offset과 내부 Topic __consumer_offsets의 관계." />
+
+Group ID, Topic, Partition으로 그룹별 Offset을 구분한다. Kafka의 내부 Topic인 __consumer_offsets에 Commit 정보를 기록한다. Commit 자체가 외부 DB 저장 완료를 의미하지는 않는다.
+
+<KafkaFigure kinds={["auto-manual"]} caption="Auto Commit과 Manual Commit의 차이. 자동 커밋이 항상 처리 도중 일어난다는 뜻은 아니다." />
+
+Manual Commit은 성공 처리 시점을 애플리케이션에서 제어하기 위해 사용한다.
+
+```java
+// enable.auto.commit=false
+while (true) {
+    var records = consumer.poll(Duration.ofMillis(100));
+    process(records); // 모든 Record의 성공 처리를 가정
+    consumer.commitSync();
+}
+```
+
+부분 실패나 비동기 병렬 처리 시에는 poll에서 반환된 모든 Offset을 무조건 Commit하지 말고 Partition별로 연속적으로 성공 처리한 범위를 기준으로 다음 Offset을 관리한다.
+
+### Consumer Lag
+
+일반적인 Consumer Group CLI에서는 Log End Offset과 그룹의 Committed Offset 차이로 Lag를 확인한다. Offset 간 빈 구간, Commit 주기, 트랜잭션 격리 수준 등의 영향이 있기 때문에 항상 실제 미처리 Record 수 또는 지연 시간과 동일하지는 않다.
+
+<KafkaLab kind="lag" />
+
+전체 Lag가 증가하면 전반적인 소비 처리량과 후속 저장소를 조사한다. 일부 Partition만 뒤처지면 데이터 분포와 Partition별 처리량을 비교한다.
+
+### Delivery Semantics
+
+| 방식 | 처리 순서 | 장애 시 가능한 결과 |
+| --- | --- | --- |
+| At-most-once | Commit 후 처리 | 처리 전 장애 시 유실 |
+| At-least-once | 처리 후 Commit | 처리 후 Commit 전 장애 시 중복 |
+| Exactly-once | Kafka 결과 발행과 Offset Commit을 동일 Transaction에서 처리 | 지원 범위 내 원자적 결과 |
+
+<KafkaFigure kinds={["at-most","at-least","exactly-once"]} caption="처리 시점과 Commit 순서에 따른 유실·중복 및 트랜잭션 방식." />
+
+<KafkaLab kind="delivery" />
+
+Kafka에서 Kafka로 데이터를 처리할 때 transactional.id, sendOffsetsToTransaction(), commitTransaction() 및 read_committed 소비를 조합해 결과와 Offset을 원자적으로 반영할 수 있다. 외부 DB의 INSERT나 API 호출은 Kafka Transaction에 자동으로 포함되지 않는다.
+
+가상의 SIEM에서 이벤트마다 event_id를 부여하고 UNIQUE 제약과 멱등적인 기록 로직을 이용하면 반복 처리에도 최종 효과가 중복되지 않도록 설계할 수 있다. Producer에서 Broker까지의 전송 보장과 Consumer에서 최종 저장소까지의 처리 보장은 구분해야 한다.
+
+## 4. Storage Internals
+
+### log.dirs와 Topic-Partition 디렉터리
+
+Kafka는 자체 파일시스템을 구현하는 대신 운영체제의 파일시스템과 캐시를 활용한다. log.dirs는 Partition Replica를 저장할 디렉터리를 지정한다. KRaft Metadata Log 경로는 별도로 구성될 수 있다.
+
+<KafkaFigure kinds={["partition-dirs"]} caption="Topic과 Partition Replica의 물리적 저장 관계." />
+
+```text
+/var/lib/kafka/data/
+├── meta.properties
+├── recovery-point-offset-checkpoint
+├── replication-offset-checkpoint
+├── security-logs-0/
+│   ├── 00000000000000000000.log
+│   ├── 00000000000000000000.index
+│   ├── 00000000000000000000.timeindex
+│   ├── 00000000000000100000.log
+│   ├── 00000000000000100000.index
+│   └── 00000000000000100000.timeindex
+└── security-logs-1/
+    └── ...
+```
+
+20자리 파일 이름은 Segment의 Base Offset을 의미한다. 바이트 주소나 파일 크기가 아니다. 각 Broker에는 자신이 담당하는 Replica가 배치된다.
+
+### Log Segment와 Index
+
+<KafkaFigure kinds={["segments","indexes"]} caption="Partition의 Segment 분할 및 .log, .index, .timeindex 파일 관계." />
+
+Kafka는 하나의 거대한 로그 파일 대신 여러 Segment를 사용한다. Active Segment에 새 Record Batch를 추가하고 크기 또는 시간 조건 등에 따라 Segment Rolling을 수행한다.
+
+| 파일 | 역할 |
+| --- | --- |
+| .log | Record Batch가 연속 저장되는 바이너리 파일 |
+| .index | 상대 Offset(int32)과 바이트 위치(int32)를 기록하는 Sparse Index |
+| .timeindex | Timestamp(int64)와 상대 Offset(int32)을 저장하는 시간 인덱스 |
+| .txnindex | 중단된 Transaction 관련 인덱스(필요 시) |
+| leader-epoch-checkpoint | Leader Epoch와 관련 Offset 경계 정보 |
+
+Base Offset이 100000인 Segment에서 Offset 100045의 상대 Offset은 45다. 인덱스는 모든 Record의 위치를 기록하지 않는다.
+
+### Record Batch 바이너리 구조
+
+<KafkaFigure kinds={["record-batch"]} caption="Magic Version 2 Record Batch의 실제 바이너리 레이아웃." />
+
+고정 Header는 61바이트다. Base Offset, Batch Length, Partition Leader Epoch, Magic, CRC, Attributes, Last Offset Delta, Timestamp, Producer ID, Producer Epoch, Base Sequence, Records Count 이후 가변 길이 Record 데이터가 이어진다.
+
+개별 Record에는 Length, Attributes, Timestamp Delta, Offset Delta, Key/Value, Headers 등이 포함된다. 가변 길이 정수와 압축 때문에 Offset을 파일의 바이트 위치로 곧바로 환산할 수 없다.
+
+### Offset 검색과 mmap
+
+<KafkaFigure kinds={["offset-lookup"]} caption="Sparse Index에서 가까운 파일 위치를 찾고 Record Batch를 탐색한다." />
+
+1. Base Offset이 대상 Offset 이하인 적절한 Segment를 선택한다.
+2. Offset Index에서 대상 상대 Offset 이하의 가장 가까운 인덱스 항목을 찾는다.
+3. 해당 바이트 위치에서 Record Batch의 Offset 범위를 스캔한다.
+4. 대상 Offset부터 반환할 수 있는 데이터를 구성한다.
+
+Index는 mmap으로 접근할 수 있다. 파일을 가상 주소 공간에 매핑하는 것이며, 파일 전체를 JVM Heap으로 복사해 두는 것과 다르다.
+
+<KafkaLab kind="offset" />
+
+### Append-only Log, Sequential I/O, Page Cache
+
+새 Record는 일반적으로 Active Segment 끝에 순차적으로 추가된다. HDD에서는 Random I/O의 헤드 이동과 회전 지연 비용을 줄일 수 있고 SSD에서도 큰 순차 I/O 및 Batch 처리의 이점을 얻을 수 있다.
+
+<KafkaFigure kinds={["page-cache"]} caption="파일 쓰기, Linux Page Cache의 Dirty Page와 실제 디스크의 관계." />
+
+Broker의 파일 쓰기는 일반적인 buffered I/O에서 Kernel Page Cache에 반영되고 Dirty Page는 운영체제의 writeback에 의해 저장장치로 기록된다. Consumer가 최근 데이터를 읽을 때 캐시 적중이 발생하면 디스크에서 다시 읽지 않아도 된다.
+
+| RAM 영역 | 역할 |
+| --- | --- |
+| JVM Heap | Kafka 객체, Metadata, 요청 처리 |
+| Off-heap / Native | Direct Buffer, 스레드 스택 등 |
+| Linux Page Cache | 파일 페이지 캐시, Dirty/Clean Page 관리 |
+
+ACK는 반드시 물리 디스크 flush 완료를 뜻하지 않는다. 복제와 저장장치 내구성 조건을 함께 고려한다. 컨테이너의 파일 캐시도 Cgroup 메모리 관리의 영향을 받을 수 있다.
+
+### Zero-copy
+
+<KafkaFigure kinds={["normal-copy","zero-copy"]} caption="일반 read/write와 sendfile 기반 전송의 데이터 이동 경로 비교." />
+
+일반적인 파일 전송에서는 커널에서 사용자 공간으로 Payload를 복사한 뒤 다시 커널 소켓으로 전달할 수 있다. sendfile() 또는 Java FileChannel.transferTo() 같은 경로는 사용자 공간을 경유하는 불필요한 복사를 줄인다.
+
+Zero-copy는 데이터 이동이 아예 없다는 뜻이 아니다. NIC 전송, DMA 및 메모리 참조는 여전히 발생할 수 있다. TLS 암호화나 변환이 필요한 경우 실제 전송 경로가 달라진다.
+
+### Retention과 Log Compaction
+
+Kafka는 retention.ms와 retention.bytes 같은 정책에 따라 오래된 로그를 Segment 단위로 정리한다. retention.bytes는 Partition별 기준이다. 삭제 시점은 Segment Rolling, 검사 주기 등의 영향을 받는다.
+
+<KafkaFigure kinds={["compaction"]} caption="Log Compaction은 Key별 최신 상태를 보존한다." />
+
+Compaction은 백그라운드에서 Key별 오래된 Record를 정리한다. Value가 null인 Tombstone은 삭제를 나타낼 수 있다. 남은 Record의 Offset은 새로 번호 매겨지지 않는다. 보존 기간보다 Consumer가 뒤처지면 기존 Committed Offset에 해당하는 데이터가 삭제되었을 수 있다.
+
+<KafkaLab kind="capacity" />
+
+저장 공간을 계산할 때 유입량, 평균 Record 크기, 압축, 보존 기간, Replica 및 Topic 수를 고려한다. 실제 환경에서는 인덱스와 Compaction 작업 공간, 부하 편차 및 운영 여유 공간을 별도로 반영해야 한다.
+
+## 5. Replication & High Availability
+
+### Single Broker와 Failover
+
+<KafkaFigure kinds={["single-broker","failover"]} caption="단일 Broker 장애와 복제본을 이용한 Failover 비교. 정상적인 Leader 선출 조건을 가정한다." />
+
+단일 Broker 장애는 Kafka를 공통 의존점으로 사용하는 여러 서비스의 메시지 전달을 중단시킬 수 있다. 복제 환경에서는 각 Partition의 Leader가 클라이언트 요청을 처리하고 Follower는 로그를 복제한다. Leader 장애 시 Controller가 선출 가능한 Replica를 새 Leader로 지정한다.
+
+### RF, ISR, URP
+
+Replication Factor는 지정된 전체 Replica 수다. ISR(In-Sync Replicas)은 Leader와 정상 동기화 상태를 유지하는 Replica의 집합이다. Leader도 포함된다.
+
+<KafkaFigure kinds={["isr-normal","isr-reduced"]} caption="RF=3에서 ISR이 3개에서 2개로 감소한 상태. Replica 지정은 유지된다." />
+
+| 상태 | 의미 |
+| --- | --- |
+| Under-replicated Partition | 일반적인 재할당이 없는 상황에서 ISR 수가 Replica 수보다 적음 |
+| Under Min ISR | ISR이 min.insync.replicas보다 적음 |
+| Offline Partition | 사용할 수 있는 Leader가 없는 상태 |
+
+URP는 즉각적인 읽기·쓰기 중단을 의미하지 않는다. RF=3, min.insync.replicas=2, acks=all이라면 ISR이 2개인 상태에서도 쓰기가 가능할 수 있다. ISR이 1개면 쓰기 요청이 실패할 수 있다.
+
+<KafkaLab kind="replicas" />
+
+실제 Broker 복구에는 복제 지연 해소 및 ISR 재진입 과정이 필요하다. 시뮬레이션에서는 정상적인 Controller와 clean leader election을 전제로 복구 시 동기화가 끝난 것으로 단순화한다.
+
+## 6. KRaft Architecture
+
+### ZooKeeper와 KRaft
+
+<KafkaFigure kinds={["zookeeper","kraft"]} caption="과거 ZooKeeper 기반 Kafka와 Kafka 자체의 KRaft Metadata Quorum 비교." />
+
+KRaft(Kafka Raft)는 Broker 등록, Topic/Partition 구성 및 Leader 등 클러스터 Metadata를 Kafka 자체의 Raft 기반 Quorum으로 관리한다. Kafka 4.0부터 ZooKeeper 모드는 제거되었다.
+
+| 역할 | Broker | Controller |
+| --- | --- | --- |
+| 주요 대상 | 사용자 Partition 데이터 | 클러스터 Metadata |
+| 주요 동작 | Produce, Fetch, Replica 저장 | Metadata 합의와 클러스터 상태 관리 |
+| Leader 의미 | 특정 Partition의 Leader | Metadata Quorum의 Active Controller |
+
+사용자 Partition의 ISR과 Controller의 Metadata 합의 조건은 별개다.
+
+### Controller Quorum
+
+N대 중 과반수 floor(N/2)+1이 필요하다. Controller 3대에서는 2대, 5대에서는 3대가 정상 통신해야 과반수 합의가 가능하다.
+
+<KafkaLab kind="quorum" />
+
+과반수를 잃으면 정상적인 Metadata 변경 및 새로운 Leader 선출에 문제가 발생한다. 기존 Broker와 Partition의 일부 읽기·쓰기는 조건에 따라 이어질 수 있으므로 모든 데이터 경로가 즉시 중단된다고 단정하면 안 된다.
+
+Broker와 Controller는 동일 프로세스에 배치하는 Combined Mode도 가능하다. 중요 환경에서는 부하와 장애 영역을 고려하여 역할을 분리하고 서로 다른 Node와 저장소에 배치한다.
+
+## 7. Kafka on Kubernetes
+
+### StatefulSet, Headless Service, PVC
+
+<KafkaFigure kinds={["headless","pvc"]} caption="Broker별 고유한 DNS 주소와 PVC/PV 저장소 연결." />
+
+| 구성 요소 | 역할 |
+| --- | --- |
+| StatefulSet | 안정적인 Pod 이름과 PVC 연결 |
+| Headless Service | 개별 Broker의 DNS 이름과 Endpoint 발견 |
+| Bootstrap Service | 최초 클러스터 연결 지점 예시 |
+| PVC/PV | log.dirs와 영속 데이터 저장 |
+| node.id | KRaft Kafka 프로세스 고유 ID |
+| meta.properties | 저장소와 Node/Cluster 정체성 관련 정보 |
+
+Kafka Replica 복제는 StatefulSet이 아니라 Kafka가 수행한다. Pod가 재생성되어도 올바른 PVC가 연결되면 기존 로그를 사용할 수 있다. 단순 재시작이 저장소 장애나 Node ID 불일치를 해결하는 것은 아니다.
+
+### listeners와 advertised.listeners
+
+listeners는 Broker가 접속을 받는 바인딩 주소이고 advertised.listeners는 Metadata를 통해 클라이언트에게 알려 주는 접근 주소다.
+
+```properties
+# 개념 예시. 전체 Kafka 구성 파일은 아니다.
+listeners=INTERNAL://0.0.0.0:9092
+advertised.listeners=INTERNAL://kafka-broker-0.kafka-broker-headless.siem-lab.svc.cluster.local:9092
+```
+
+<KafkaFigure kinds={["listeners"]} caption="Bootstrap 연결은 성공하더라도 광고된 Broker 주소가 접근 불가능하면 실제 요청이 실패할 수 있다." />
+
+실제 설정은 Listener 프로토콜 매핑, Controller 연결 및 인증·암호화 구성을 포함해야 한다. DNS, Service와 Endpoint, 네트워크 정책, 접근 위치 및 인증을 확인한다.
+
+## 8. Operations & Troubleshooting
+
+### 조회 중심 진단
+
+<KafkaFigure kinds={["diagnostic-layers"]} caption="Application Layer, Kafka Data Plane, Control Plane 및 Infrastructure 진단 모델." />
+
+조회 → 증상 분류 → 원인 가설 → 추가 조회 → 원인 확인 순서로 접근한다. 실제 환경에서는 접근 권한과 운영 절차를 준수한다. 아래 명령은 승인된 관리용 환경과 가상의 siem-lab Namespace를 가정한 조회 예시다.
+
+```bash
+kubectl config current-context
+kubectl get pods,statefulset,pvc -n siem-lab -o wide
+kubectl get svc,endpointslice -n siem-lab
+kubectl get nodes
+kubectl describe pod kafka-broker-1 -n siem-lab
+kubectl logs kafka-broker-1 -n siem-lab --tail=100
+kubectl logs kafka-broker-1 -n siem-lab --previous --tail=100
+kubectl top pods -n siem-lab
+```
+
+로그에는 민감한 정보가 포함될 수 있으므로 공개 공유에 주의한다. kubectl top은 Metrics API가 필요하다.
+
+```bash
+# 가상의 주소. 승인된 접속 환경에서만 사용
+BOOTSTRAP=kafka-bootstrap.siem-lab.svc.cluster.local:9092
+
+kafka-broker-api-versions.sh --bootstrap-server "$BOOTSTRAP"
+kafka-topics.sh --bootstrap-server "$BOOTSTRAP" --list
+kafka-topics.sh --bootstrap-server "$BOOTSTRAP" \
+  --describe --topic raw-security-logs
+kafka-consumer-groups.sh --bootstrap-server "$BOOTSTRAP" \
+  --describe --group parser-group
+kafka-log-dirs.sh --bootstrap-server "$BOOTSTRAP" --describe
+kafka-metadata-quorum.sh --bootstrap-server "$BOOTSTRAP" \
+  describe --status
+```
+
+사용 버전과 설치 경로, 인증 관련 옵션 및 조회 권한을 확인한다. 가상의 Partition 조회 결과에서 Replicas가 0,1,2이고 ISR이 1,2라면 RF=3이며 현재 URP 상태다.
+
+### Consumer Lag 증가
+
+<KafkaFigure kinds={["lag-diagnosis"]} caption="전체 Partition과 일부 Partition의 Lag 증가를 구분하여 조사한다." />
+
+Lag가 증가한다고 Kafka Broker 자체의 장애로 단정할 수 없다. 유입·소비 속도, Group 할당 및 Rebalancing, Parser와 후속 DB의 성능, 커밋 진행 상태를 함께 확인한다.
+
+### 디스크 부족 및 ISR 감소
+
+<KafkaFigure kinds={["disk-pressure"]} caption="디스크 장애가 복제 지연과 ISR 감소로 이어져 로그 처리를 지연시킬 수 있다." />
+
+Kafka는 소비가 완료된 로그도 보존 정책에 따라 저장하므로 Lag가 0이어도 디스크가 부족할 수 있다. KafkaStorageException이나 No space left on device가 발생하면 실제 데이터 파일시스템의 가용 용량, inode, I/O, PVC 연결 및 Log Directory 오류를 조사한다. 운영 Segment와 PVC를 임의로 삭제하지 않는다.
+
+### Controller Quorum 장애
+
+Broker Pod가 Running이어도 Controller Quorum이 정상이라는 보장은 없다. Metadata Quorum의 Leader, Voter, 복제 상태와 Controller Pod 및 통신 상태를 조사한다.
+
+```bash
+kafka-metadata-quorum.sh --bootstrap-server "$BOOTSTRAP" \
+  describe --replication
+```
+
+Static/Dynamic Quorum 구성은 버전 및 초기화 방식에 따라 다르다.
+
+### Transactional ID, Timeout, LSO
+
+독립적인 두 Producer가 동시에 같은 transactional.id를 사용하면 Producer Epoch에 따른 Fencing으로 이전 Producer가 실패할 수 있다. ProducerFencedException 및 InvalidTxnTimeoutException 등 오류의 원인을 로그와 설정에서 확인한다. transaction.timeout.ms는 request.timeout.ms, delivery.timeout.ms와 다른 의미를 갖는다.
+
+<KafkaFigure kinds={["lso"]} caption="Open Transaction 때문에 read_committed 소비자의 읽기 범위가 제한되는 예시." />
+
+| 지표 | 의미 |
+| --- | --- |
+| LEO | Log End Offset, 다음 추가 위치 |
+| HW | High Watermark, 복제에 따른 읽기 경계 |
+| LSO | Last Stable Offset, 미완료 Transaction을 고려한 읽기 경계 |
+
+read_committed 소비자는 완료되지 않은 Transaction 이후의 범위를 즉시 읽지 못할 수 있다. Broker가 정상 실행 중이고 로그가 계속 증가해도 소비가 정체될 수 있다.
+
+```bash
+kafka-transactions.sh --bootstrap-server "$BOOTSTRAP" list
+kafka-transactions.sh --bootstrap-server "$BOOTSTRAP" \
+  describe --transactional-id siem-parser-0
+```
+
+### 증상별 진단 실습
+
+<KafkaLab kind="diagnosis" />
+
+| 모니터링 대상 | 확인 이유 |
+| --- | --- |
+| Lag 및 Producer/Consumer 처리량 | 데이터 처리 지연과 병목 |
+| URP / Under Min ISR | 복제 안정성과 쓰기 조건 |
+| Offline Partition | 사용 가능한 Partition Leader |
+| Controller Quorum | Metadata 합의 가능 여부 |
+| Produce/Fetch 지연·오류 | 클라이언트와 Broker의 요청 처리 |
+| PVC, 파일시스템, Node | 스토리지 및 인프라 장애 |
+
+JMX 기반 메트릭 수집과 Grafana 등의 모니터링을 활용하면 다른 계층의 장애 발생 시점을 비교할 수 있다. 증거를 확인하지 않고 반복 재시작, Offset Reset, Topic/PVC 삭제, Replica 강제 변경 등을 수행하지 않는다. 승인된 변경 관리와 백업·복구 절차를 우선한다.
+
+## Summary
+
+Kafka는 분산 로그를 중심으로 Producer의 발행, Broker의 저장·복제, Consumer의 독립적인 소비, KRaft Controller의 Metadata 관리가 결합된 시스템이다. 장애 시에는 데이터가 이동하는 순서에 맞춰 Producer → Broker/Replication → Storage → Consumer → 후속 저장소를 조사하고 별도로 KRaft 및 Kubernetes 인프라를 확인한다.
+
+특히 acks, ISR, Offset Commit, Page Cache와 LSO는 서로 다른 계층에서 데이터 신뢰성과 가용성에 영향을 미치는 개념이다. 이 관계를 이해하는 것이 단순한 Kafka 명령어 암기보다 중요하다.
+
+## References
+
+- [Apache Kafka documentation](https://kafka.apache.org/documentation/)
+- [Kafka 4.0 documentation](https://kafka.apache.org/40/documentation/)
+- [Kafka protocol guide](https://kafka.apache.org/protocol.html)
+- [Kafka Java client API](https://kafka.apache.org/40/javadoc/)
+- [Kubernetes StatefulSets](https://kubernetes.io/docs/concepts/workloads/controllers/statefulset/)
+- [Kubernetes Services](https://kubernetes.io/docs/concepts/services-networking/service/)
+- [Kubernetes Persistent Volumes](https://kubernetes.io/docs/concepts/storage/persistent-volumes/)

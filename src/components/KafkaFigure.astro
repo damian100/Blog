@@ -1,0 +1,22 @@
+---
+import diagrams from "../data/kafka-source-diagrams.json";
+type Diagram = keyof typeof diagrams;
+interface Props { kinds: Diagram[]; caption: string }
+const { kinds, caption } = Astro.props;
+---
+<figure class="kafka-source-figure not-prose">
+  {kinds.map(kind => <div class="kafka-source-diagram" role="img" aria-label={caption}><Fragment set:html={diagrams[kind]} /></div>)}
+  <figcaption>{caption}</figcaption>
+</figure>
+<style>
+  .kafka-source-figure{margin:1.4rem 0;padding:14px;border:1px solid var(--line);background:var(--surface);border-radius:14px;min-width:0;color:var(--text)}
+  .kafka-source-diagram{min-width:0;overflow-x:auto}
+  .kafka-source-diagram+.kafka-source-diagram{margin-top:12px;padding-top:12px;border-top:1px solid var(--line)}
+  .kafka-source-diagram :global(svg){display:block;width:100%;height:auto;max-width:100%;margin:0 auto;color:var(--text);font-family:var(--font-sans)}
+  .kafka-source-figure figcaption{font-size:.83rem;color:var(--muted);line-height:1.5;margin-top:.65rem}
+  :global(:root.dark) .kafka-source-diagram :global(text[fill="#2563eb"]){fill:#93b4ff}
+  :global(:root.dark) .kafka-source-diagram :global(text[fill="#dc2626"]){fill:#fca5a5}
+  :global(:root.dark) .kafka-source-diagram :global(text[fill="#64748b"]){fill:#a8b6c8}
+  :global(:root.dark) .kafka-source-diagram :global(text[fill="#d97706"]){fill:#fbbf24}
+  :global(:root.dark) .kafka-source-diagram :global(text[fill="#16a34a"]){fill:#86efac}
+</style>

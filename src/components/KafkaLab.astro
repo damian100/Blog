@@ -1,0 +1,182 @@
+---
+type Kind = "batch" | "assignment" | "lag" | "delivery" | "offset" | "capacity" | "replicas" | "quorum" | "diagnosis";
+interface Props { kind: Kind }
+const { kind } = Astro.props;
+const titles: Record<Kind,string> = {batch:"Producer Batch Simulator",assignment:"Partition Assignment Simulator",lag:"Consumer Lag Simulator",delivery:"Delivery Semantics Simulator",offset:"Offset Lookup Simulator",capacity:"Kafka 저장 용량 계산기",replicas:"ISR / acks 장애 시뮬레이션",quorum:"KRaft Controller Quorum",diagnosis:"Kafka 장애 진단 실습"};
+const configs = {
+ batch:[["size","Batch 크기",4,32,4,16," KiB"],["linger","linger.ms",0,50,1,5," ms"],["rate","유입량",100,5000,100,2000,"건/s"]],
+ assignment:[["parts","Partition 수",1,8,1,6,""],["consumers","Consumer 수",1,8,1,3,""]],
+ lag:[["produce","Producer 유입량",100,2000,100,1000," msg/s"],["consume","Consumer 처리량",100,2000,100,700," msg/s"],["seconds","경과 시간",0,120,5,30,"초"]],
+ offset:[["target","Fetch Offset",0,299,1,145,""]],
+ capacity:[["eps","로그 유입량",1000,20000,1000,5000," EPS"],["bytes","평균 Record 크기",100,2000,100,1000," B"],["days","보존 기간",1,14,1,3,"일"],["rf","Replication Factor",1,3,1,3,""]],
+ replicas:[["min","min.insync.replicas",1,3,1,2,""]],
+ delivery:[],quorum:[],diagnosis:[]
+} satisfies Record<Kind,(string|number)[][]>;
+const notes: Record<Kind,string> = {
+ batch:"Record 크기 1 KiB, 균일한 유입, 빈 Batch에서 시작. 압축과 네트워크 지연 제외.",
+ assignment:"동일 Group에서 단일 Topic을 RoundRobin 방식으로 균등 할당하는 단순 모델이다.",
+ lag:"초기 Lag 0, 일정한 처리 속도, Record당 Offset 한 개와 즉시 Commit을 가정한다.",
+ delivery:"Offset 100의 Record 하나에 대한 복구 후 결과. Exactly-once는 Kafka 내부 트랜잭션 범위다.",
+ offset:"Segment 3개, 각 Offset 100개, Batch당 Record 5개 및 Sparse Index를 가정한다. 파일 위치는 설명용이다.",
+ capacity:"단일 스트림, 압축 후 평균 Record 크기, Broker 3대에 균등 분산을 가정한다. 오버헤드와 운영 여유 공간은 제외한다.",
+ replicas:"RF=3, 정상 Controller와 clean leader election을 가정한다. 복구 시 동기화가 완료된 것으로 단순화한다.",
+ quorum:"Controller 3대의 통신 및 Metadata 합의 모델. 데이터 Broker 상태와는 별개다.",
+ diagnosis:"가상의 SIEM 증상에 따른 조사 우선순위다. 실제 시스템에 접근하지 않는다."
+};
+const metrics: Record<Kind,string[][]> = {
+ batch:[["records","Batch Record","11건"],["delay","예상 대기","5.0 ms"],["fill","충전율","69%"]],
+ assignment:[["active","활성 Consumer","3"],["idle","유휴 Consumer","0"],["parallel","최대 병렬성","6"]],
+ lag:[["created","유입","30,000"],["processed","처리","21,000"],["lag","Lag","9,000"]],
+ delivery:[["input","원본 이벤트","1건"],["count","최종 효과","2건"],["status","결과","중복"]],
+ offset:[["base","Base Offset","100"],["relative","상대 Offset","45"],["position","Index 위치","8,192 B"]],
+ capacity:[["raw","복제 제외","1,207.0 GiB"],["total","복제 포함","3,621.0 GiB"],["per","Broker당","1,207.0 GiB"]],
+ replicas:[["isr","ISR","3 / 3"],["partition","Partition 상태","정상"],["write","전송 결과","성공 가능"]],
+ quorum:[["online","정상 Controller","3 / 3"],["majority","과반수","2"],["status","Metadata 합의","가능"]],
+ diagnosis:[]
+};
+const initial: Record<Kind,string>={batch:"대기 시간 만료로 전송 준비.",assignment:"Consumer 수를 조절하면 Partition 할당을 다시 계산한다.",lag:"매초 300건씩 뒤처진다.",delivery:"처리 후 Commit 전에 장애가 발생하면 재처리된다.",offset:"Index 근처에서 Batch를 스캔한다.",capacity:"EPS × 평균 바이트 × 86,400 × 보존 일수 × RF",replicas:"복제 조건 충족.",quorum:"Active Controller가 Metadata를 관리한다.",diagnosis:"Lag만으로 Kafka Broker 장애를 확정하지 않는다."};
+---
+<section class="kafka-lab not-prose" data-kafka-lab={kind} data-pagefind-ignore aria-label={titles[kind]}>
+  <div class="lab-title">{titles[kind]}</div>
+  <p class="hint">{notes[kind]}</p>
+  {kind==="replicas" && <label>Producer acks<select data-input="acks"><option value="0">0</option><option value="1">1</option><option value="all" selected>all</option></select></label>}
+  {configs[kind].map(([id,label,min,max,step,value,suffix])=>
+    <label class="lab-range"><span>{label}<output data-value={id}>{Number(value).toLocaleString("ko-KR")}{suffix}</output></span><input data-input={id} data-suffix={suffix} type="range" min={Number(min)} max={Number(max)} step={Number(step)} value={Number(value)}/></label>)}
+  {kind==="delivery" && <>
+    <label>전달 보장 방식<select data-input="mode"><option value="most">At-most-once</option><option value="least" selected>At-least-once</option><option value="exact">Exactly-once</option></select></label>
+    <label class="lab-toggle"><input data-input="crash" type="checkbox" checked/> 처리 및 Commit 과정에서 장애 발생</label>
+    <div class="lab-flow" data-out="flow">Poll → 처리 완료 → Commit 전 장애 → 재처리</div>
+  </>}
+  {(kind==="replicas"||kind==="quorum") && <div class="lab-grid">{[0,1,2].map(i=>
+    <label class="lab-node"><input data-node={i} type="checkbox" checked/><strong>{kind==="replicas"?"Broker":"Controller"} {i+1}</strong><small data-role={i}>{i===0?(kind==="replicas"?"Leader":"Active"):(kind==="replicas"?"Follower · In-sync":"Standby")}</small></label>
+  )}</div>}
+  {kind==="diagnosis" && <>
+    <label>장애 증상<select data-input="symptom"><option value="lag">Consumer Lag 지속 증가</option><option value="urp">URP / ISR 감소</option><option value="disk">디스크 부족</option><option value="network">Bootstrap 성공, 전송 실패</option><option value="quorum">Controller Quorum 장애</option><option value="transaction">Transaction Timeout / Fencing</option></select></label>
+    <div class="lab-result"><strong data-out="heading">Consumer 처리 지연 조사</strong><p data-out="symptom">전체 또는 일부 Partition의 Lag 증가.</p></div>
+    <ol data-out="steps"><li>Partition별 유입량과 소비량 확인</li><li>Group 할당 및 Rebalancing 확인</li><li>Parser와 하위 DB 지연 확인</li></ol>
+  </>}
+  {metrics[kind].length>0 && <div class="lab-metrics" aria-live="polite">{metrics[kind].map(([id,label,value])=><div><small>{label}</small><strong data-out={id}>{value}</strong></div>)}</div>}
+  {kind==="batch" && <div class="lab-bar" aria-hidden="true"><span data-out="fillbar" style="width:69%"></span></div>}
+  {kind==="assignment" && <div class="lab-grid" data-out="assignment"><div>C1 · P0, P3</div><div>C2 · P1, P4</div><div>C3 · P2, P5</div></div>}
+  {kind==="offset" && <><div class="lab-grid" data-out="segments"><div>0–99</div><div class="selected">100–199</div><div>200–299</div></div><div class="lab-grid" data-out="records"><div class="selected">145</div><div>146</div><div>147</div><div>148</div><div>149</div></div></>}
+  {kind==="lag" && <svg class="lab-graph" viewBox="0 0 340 126" role="img" aria-label="누적 Lag 그래프"><path d="M20 10 V105 H322" stroke="currentColor" stroke-opacity=".45" fill="none"/><path d="M20 30 H322 M20 65 H322" stroke="currentColor" stroke-opacity=".12" fill="none"/><path data-out="area" d="M20 105 L322 101 L322 105 Z" fill="#d97706" fill-opacity=".15"/><path data-out="line" d="M20 105 L322 101" stroke="#d97706" stroke-width="2.5" fill="none"/><g fill="currentColor" font-size="10"><text x="20" y="121">0초</text><text data-out="end" x="322" y="121" text-anchor="end">30초</text></g></svg>}
+  <p class="hint" data-out="reason" aria-live="polite">{initial[kind]}</p>
+  {(kind==="replicas"||kind==="quorum") && <button type="button" data-reset>초기화</button>}
+  <noscript><p class="hint">조작 기능은 JavaScript가 필요합니다.</p></noscript>
+</section>
+<script>
+  const init = () => {
+    const fmt=(n:number)=>n.toLocaleString("ko-KR");
+    for(const lab of document.querySelectorAll<HTMLElement>("[data-kafka-lab]")){
+      if(lab.dataset.ready==="true")continue;
+      lab.dataset.ready="true";
+      const kind=lab.dataset.kafkaLab;
+      const inp=(id:string)=>lab.querySelector<HTMLInputElement|HTMLSelectElement>('[data-input="'+id+'"]')!;
+      const num=(id:string)=>Number(inp(id).value);
+      const out=(id:string)=>lab.querySelector<HTMLElement>('[data-out="'+id+'"]')!;
+      const set=(id:string,v:string|number)=>{out(id).textContent=String(v);};
+      const cells=(id:string,values:string[],selected=-1)=>out(id).replaceChildren(...values.map((v,i)=>{const e=document.createElement("div");e.textContent=v;if(i===selected)e.className="selected";return e;}));
+      const nodes=[...lab.querySelectorAll<HTMLInputElement>("[data-node]")];
+      let leader=0;
+      const update=()=>{
+        for(const range of lab.querySelectorAll<HTMLInputElement>("input[type=range]")){
+          const display=lab.querySelector<HTMLElement>('[data-value="'+range.dataset.input+'"]');
+          if(display)display.textContent=fmt(Number(range.value))+(range.dataset.suffix||"");
+        }
+        if(kind==="batch"){
+          const size=num("size"),linger=num("linger"),rate=num("rate"),delay=Math.min(linger,(size-1)*1000/rate),records=Math.min(size,1+Math.floor(rate*delay/1000+1e-8));
+          set("records",records+"건");set("delay",delay.toFixed(1)+" ms");set("fill",Math.round(records/size*100)+"%");
+          out("fillbar").style.width=records/size*100+"%";set("reason",records===size?"Batch 크기에 도달했다.":"대기 시간 만료로 전송 준비가 된다.");
+        }else if(kind==="assignment"){
+          const p=num("parts"),c=num("consumers"),groups=Array.from({length:c},()=>[] as string[]);
+          for(let i=0;i<p;i++)groups[i%c].push("P"+i);
+          cells("assignment",groups.map((g,i)=>"C"+(i+1)+" · "+(g.join(", ")||"Idle")));
+          set("active",Math.min(p,c));set("idle",Math.max(0,c-p));set("parallel",p);
+          set("reason",c>p?"Partition보다 많은 Consumer는 유휴 상태가 된다.":"각 Consumer가 할당된 Partition을 소비한다. 멤버 변화 시 할당을 다시 계산한다.");
+        }else if(kind==="lag"){
+          const p=num("produce"),c=num("consume"),s=num("seconds"),lag=Math.max(0,p-c)*s,y=105-lag/(1900*120)*95;
+          set("created",fmt(p*s));set("processed",fmt(Math.min(p,c)*s));set("lag",fmt(lag));set("end",s+"초");
+          out("area").setAttribute("d","M20 105 L322 "+y+" L322 105 Z");out("line").setAttribute("d","M20 105 L322 "+y);
+          set("reason",p>c?"매초 "+fmt(p-c)+"건씩 뒤처진다.":"새로운 대기 메시지가 누적되지 않는다.");
+        }else if(kind==="delivery"){
+          const mode=inp("mode").value,crash=(inp("crash") as HTMLInputElement).checked;
+          const count=!crash?1:mode==="most"?0:mode==="least"?2:1;
+          const steps=!crash?["Poll","처리 및 Commit","완료"]:mode==="most"?["Poll","Commit 완료","처리 전 장애","다시 읽지 않음"]:mode==="least"?["Poll","처리 완료","Commit 전 장애","재처리"]:["Poll","Transaction 진행","장애 → Abort","재처리 후 Commit"];
+          out("flow").replaceChildren(...steps.flatMap((s,i)=>{const e=document.createElement("span");e.textContent=s;if(!i)return[e];const arrow=document.createElement("span");arrow.textContent="→";return[arrow,e];}));
+          set("count",count+"건");set("status",count===0?"유실":count===2?"중복":"정상");
+          set("reason",!crash?"장애 없이 처리가 완료되었다.":mode==="most"?"처리 전 Commit되어 해당 Record를 다시 읽지 않는다.":mode==="least"?"Commit 전 장애로 동일 Record가 다시 처리된다.":"중단된 결과는 read_committed에서 보이지 않고 재처리 결과와 Offset이 함께 반영된다.");
+        }else if(kind==="offset"){
+          const t=num("target"),base=Math.floor(t/100)*100,rel=t-base,index=Math.floor(rel/20)*20,pos=index/20*4096,start=Math.floor(t/5)*5;
+          set("base",base);set("relative",rel);set("position",fmt(pos)+" B");cells("segments",["0–99","100–199","200–299"],base/100);cells("records",Array.from({length:5},(_,i)=>String(start+i)),t-start);
+          set("reason","Segment "+base+"에서 상대 Offset "+index+"의 가상 Index 위치부터 탐색하여 Offset "+t+"를 찾는다.");
+        }else if(kind==="capacity"){
+          const raw=num("eps")*num("bytes")*num("days")*86400/1024**3,rf=num("rf");
+          const gib=(n:number)=>n.toLocaleString("ko-KR",{minimumFractionDigits:1,maximumFractionDigits:1})+" GiB";
+          set("raw",gib(raw));set("total",gib(raw*rf));set("per",gib(raw*rf/3));
+        }else if(kind==="replicas"||kind==="quorum"){
+          const broker=kind==="replicas",online=nodes.map((n,i)=>n.checked?i:-1).filter(i=>i>=0),n=online.length,elect=broker?n>0:n>=2;
+          if(!elect)leader=-1;else if(!online.includes(leader))leader=online[0];
+          nodes.forEach((node,i)=>{const role=lab.querySelector<HTMLElement>('[data-role="'+i+'"]')!;role.textContent=!node.checked?"Down":i===leader?(broker?"Leader":"Active"):broker?"Follower · In-sync":"Standby";role.parentElement?.classList.toggle("down",!node.checked);});
+          if(broker){
+            const min=num("min"),acks=inp("acks").value;
+            set("isr",n+" / 3");set("partition",n===0?"Offline":n===3?"정상":n<min?"Under Min ISR":"URP");
+            set("write",acks==="0"?"응답 없음":!elect?"실패 / 대기":acks==="all"&&n<min?"실패":"성공 가능");
+            set("reason",acks==="0"?"Broker 응답을 기다리지 않아 실제 저장 여부는 확인할 수 없다.":!elect?"선출할 Leader가 없다.":acks==="all"&&n<min?"ISR이 최소 요구치보다 작아 acks=all 쓰기 조건을 만족하지 못한다.":acks==="1"?"Leader의 로컬 로그 기록이 성공 기준이다.":n<3?"복제 안정성이 감소했지만 현재 쓰기 조건은 충족한다.":"복제 조건 충족.");
+          }else{
+            set("online",n+" / 3");set("status",elect?"가능":"불가");
+            set("reason",elect?"Controller "+(leader+1)+"이 Active 상태다.":"과반수가 없어 Metadata 합의 및 정상적인 Leader 선출이 불가능하다.");
+          }
+        }else if(kind==="diagnosis"){
+          const scenarios:Record<string,[string,string,string[],string]>={
+            lag:["Consumer 처리 지연 조사","전체 또는 일부 Partition의 Lag 상승.",["Partition별 유입량과 소비량 확인","Consumer Group 할당 및 반복 Rebalancing 확인","Parser 처리 오류와 하위 DB 지연 확인"],"Lag만으로 Kafka Broker 장애를 확정하지 않는다."],
+            urp:["복제 상태 조사","Replica 수보다 ISR 수 감소.",["Partition 상세의 Leader, Replica, ISR 확인","Broker Pod, Node, 네트워크와 복제 오류 확인","디스크 I/O와 min.insync.replicas 확인"],"URP가 항상 쓰기 중단을 의미하지 않는다."],
+            disk:["스토리지 장애 조사","디스크 사용률 증가 또는 KafkaStorageException.",["PVC 및 실제 데이터 파일시스템의 용량·inode 확인","Node 상태와 Log Directory 오류 확인","Retention, 유입량, I/O와 복제 지연 확인"],"운영 Segment나 PVC를 임의로 삭제하지 않는다."],
+            network:["Broker 접근 경로 조사","Bootstrap 성공, Leader 주소 연결 실패.",["Metadata의 광고된 Broker 주소 확인","Headless Service, DNS 및 Endpoint 확인","승인된 환경에서 네트워크 정책과 인증 구성 확인"],"Bootstrap 주소와 advertised.listeners를 구분한다."],
+            quorum:["KRaft Control Plane 조사","Broker 실행 중 Metadata 변경 실패.",["Quorum Leader와 Voter 상태 조회","Controller Pod, Node, 통신 및 로그 확인","과반수 및 Metadata 복제 상태 확인"],"Broker Running이 정상 Quorum을 뜻하지 않는다."],
+            transaction:["Transaction Coordinator 조사","Timeout, Fencing 또는 read_committed 소비 정체.",["Transactional ID 중복 및 Producer 오류 확인","Transaction 상태, Coordinator 및 내부 Topic 상태 확인","처리 시간, Timeout 설정 및 LSO 경계 확인"],"증거 확인 전에 Transactional ID나 Offset을 임의 변경하지 않는다."]
+          };
+          const item=scenarios[inp("symptom").value];set("heading",item[0]);set("symptom",item[1]);set("reason",item[3]);out("steps").replaceChildren(...item[2].map(s=>{const e=document.createElement("li");e.textContent=s;return e;}));
+        }
+      };
+      lab.addEventListener("input",update);lab.addEventListener("change",update);
+      lab.querySelector("[data-reset]")?.addEventListener("click",()=>{nodes.forEach(n=>n.checked=true);leader=0;if(kind==="replicas"){inp("acks").value="all";inp("min").value="2";}update();});
+      update();
+    }
+  };
+  init();
+  document.addEventListener("astro:page-load",init);
+</script>
+<style>
+  .kafka-lab{margin:1.4rem 0;padding:16px;border:1px solid var(--line);border-radius:16px;background:var(--surface);color:var(--text);min-width:0;line-height:1.6;font-size:.93rem}
+  .lab-title{font-size:1.05rem;font-weight:600;margin-bottom:8px}
+  .hint{font-size:.84rem;color:var(--muted);margin:8px 0;overflow-wrap:anywhere}
+  .lab-range,.kafka-lab label:not(.lab-toggle):not(.lab-node){display:block;margin:12px 0;color:var(--body)}
+  .lab-range span{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px}
+  .lab-range output{font-family:var(--font-mono);font-weight:600;color:var(--text)}
+  .kafka-lab input[type=range]{appearance:none;display:block;width:100%;height:24px;margin-top:6px;background:var(--hover);border:1px solid var(--line);border-radius:999px;cursor:pointer;accent-color:#0d9488}
+  .kafka-lab input[type=range]::-webkit-slider-thumb{appearance:none;width:20px;height:20px;border-radius:50%;background:var(--surface);border:1px solid var(--line);box-shadow:0 1px 4px #0002}
+  .kafka-lab input[type=range]::-moz-range-thumb{width:20px;height:20px;border-radius:50%;background:var(--surface);border:1px solid var(--line)}
+  .kafka-lab select{display:block;width:100%;margin-top:6px;padding:6px 10px;color:var(--text);background:var(--bg);border:1px solid var(--line);border-radius:8px;font:inherit}
+  .lab-metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin:14px 0}
+  .lab-metrics>div,.lab-grid>:global(div),.lab-node{min-width:0;padding:9px;border:1px solid var(--line);border-radius:8px;background:var(--hover)}
+  .lab-metrics small,.lab-node small{display:block;color:var(--muted);font-size:.74rem}
+  .lab-metrics strong{display:block;font-size:clamp(.85rem,2vw,1.2rem);font-family:var(--font-mono);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+  .lab-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(95px,100%),1fr));gap:8px;margin:10px 0;text-align:center}
+  .lab-grid>:global(.selected){border-color:#0d9488;background:color-mix(in srgb,#0d9488 12%,var(--surface));font-weight:600}
+  .lab-node{display:grid;justify-items:center;align-content:start;gap:4px;cursor:pointer}
+  .lab-node strong{font-size:.85rem}
+  .lab-node.down{border-color:#dc2626;opacity:.75}
+  .lab-node input,.lab-toggle input{accent-color:#0d9488}
+  .lab-bar{height:24px;background:var(--hover);border-radius:7px;overflow:hidden}
+  .lab-bar span{display:block;height:100%;background:#0d9488}
+  .lab-graph{display:block;width:100%;height:auto}
+  .lab-flow{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:7px;margin:12px 0}
+  .lab-flow>:global(span:nth-child(odd)){border:1px solid var(--line);border-radius:7px;padding:6px 9px;background:var(--hover)}
+  .lab-toggle{display:flex;align-items:center;gap:8px;margin:10px 0}
+  .lab-result{border-left:3px solid #0d9488;padding:8px 12px;background:var(--hover);border-radius:4px}
+  .lab-result p{margin:4px 0 0;color:var(--muted)}
+  .kafka-lab ol{padding-left:1.5rem;list-style:decimal;margin:12px 0}
+  .kafka-lab li{padding:3px 0}
+  .kafka-lab button{font:inherit;background:var(--text);color:var(--bg);border:1px solid var(--line);border-radius:999px;padding:7px 15px;width:100%;cursor:pointer}
+  @media(max-width:460px){.kafka-lab{padding:12px}.lab-metrics{grid-template-columns:1fr}.lab-metrics>div{display:flex;align-items:baseline;justify-content:space-between;gap:8px}}
+</style>
