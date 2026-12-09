@@ -14,7 +14,7 @@ draft: false
 
 ## 검증 환경과 입력
 
-아래에서 스키마는 원본 열의 이름, 순서, 자료형을 기술하고 선택기는 이 가운데 모델에 들어갈 열을 정한다. [PE Feature Schema](/knowledge/malware-analysis/static-triage/feature-schema/)
+아래에서 스키마는 원본 열의 이름, 순서, 자료형을 기술하고 선택기는 이 가운데 모델에 들어갈 열을 정한다.
 
 Windows x64, CPython 3.12.14, NumPy 2.3.5에서 PR 병합 커밋 `bd2377f`의 `FeatureSchema`와 `FeatureSelector`를 실행했다. 데이터를 쉽게 따라갈 수 있도록 `demo-v1`이라는 합성 스키마를 만들었다. 원본 열은 `byte_size`, `section_count`, `import_count` 순서다. [해당 버전의 스키마 구현](https://github.com/except-04/trust-triage/blob/bd2377f5ea2eb4fde4953b375cdd119a5a36e36c/src/trust_triage/feature_extraction/schema.py#L48)
 

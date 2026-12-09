@@ -24,4 +24,4 @@ repoURL: https://github.com/damian100/VMM-Debugger
 
 ![디스어셈블리, 레지스터, 스택을 함께 보여 주는 DamianDebugger 클라이언트](./dashboard.jpg)
 
-화면의 주소를 정적 분석 도구에서 읽은 위치와 대조할 때는 모듈의 기준 주소를 맞춘다. [Static and Dynamic Address Mapping](/knowledge/reverse-engineering/static-analysis/address-mapping/)
+화면의 주소를 정적 분석 도구에서 읽은 위치와 대조할 때는 모듈의 기준 주소를 맞춘다.

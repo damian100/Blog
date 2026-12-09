@@ -43,4 +43,4 @@ bool overlaps(Range a, Range b) {
 
 겹침을 기록할 때는 섹션 이름과 헤더 순서, 어느 좌표계에서 계산한 범위인지, 실제 파일 길이를 함께 적는다. 디스크 구간의 교집합만으로 Windows 로더의 처리 결과나 파일의 악성 여부까지 결정할 수는 없다.
 
-같은 섹션을 실행 중인 모듈과 대조할 때는 파일 오프셋에서 RVA를 구하고 그 실행의 모듈 베이스를 사용한다. [Section Table](/knowledge/binary-analysis/pe-format/section-table/) · [ImageBase & ASLR](/knowledge/binary-analysis/pe-format/imagebase-and-aslr/)
+같은 섹션을 실행 중인 모듈과 대조할 때는 파일 오프셋에서 RVA를 구하고 그 실행의 모듈 베이스를 사용한다.

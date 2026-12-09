@@ -18,7 +18,7 @@ PE 특징 추출과 정적·동적 심층 분석 로직을 담당했다. 파일�
 
 특징을 추출한 뒤에는 모델이 기대하는 순서로 열을 전달해야 한다. 선택기에 합성 배열을 넣어 원본 열의 순서가 바뀌었을 때의 동작을 확인했다. [PE 특징 순서 검증 보고서](../../research/pe-feature-order/)
 
-추출 결과와 함께 보관하는 열 이름, 자료형, 스키마 버전은 지식 문서에 정리했다. [PE Feature Schema](/knowledge/malware-analysis/static-triage/feature-schema/)
+추출 결과와 함께 열 이름, 자료형, 스키마 버전을 보관한다.
 
 ## 분석 결과를 읽을 때
 
