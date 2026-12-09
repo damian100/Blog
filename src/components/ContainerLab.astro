@@ -1,0 +1,229 @@
+---
+interface Props { kind: "memory" | "reconcile" | "lag" | "troubleshooting" | "quiz" }
+const { kind } = Astro.props;
+const cases = [
+  { id: "web", title: "웹 페이지 접속 불가", steps: [
+    ["외부 접근", "주소, 포트, 방화벽 및 TLS 연결 확인"],
+    ["Ingress", "외부 Service IP와 라우팅 규칙, Controller 상태 확인"],
+    ["Service / EndpointSlice", "selector, 대상 주소 및 준비 상태 확인"],
+    ["Web Pod", "컨테이너 상태, 이벤트와 로그 확인"],
+  ] },
+  { id: "login", title: "웹은 접속되지만 로그인 실패", steps: [
+    ["애플리케이션", "인증 요청의 상태 코드와 오류 기록 확인"],
+    ["인증 서비스", "SSO 서비스 상태와 관련 로그 확인"],
+    ["의존성", "사용자 DB, 세션 저장소, DNS 및 통신 확인"],
+    ["설정", "허용된 인증 URL, 리디렉션 및 인증서 설정 검토"],
+  ] },
+  { id: "logs", title: "로그 검색 결과가 없음", steps: [
+    ["수집", "가상 로그 소스의 이벤트 수신 여부 확인"],
+    ["전송", "메시지 유입량, Consumer Lag 확인"],
+    ["파싱 / 적재", "처리 성공·실패 건수와 오류 확인"],
+    ["저장 / 조회", "저장 공간, 데이터 유무 및 조회 조건 확인"],
+  ] },
+  { id: "crash", title: "Pod가 반복 재시작됨", steps: [
+    ["Pod 상태", "Describe, Events, Last State 확인"],
+    ["이전 로그", "이전 컨테이너의 종료 사유 확인"],
+    ["자원", "메모리, CPU, 디스크 및 Node 상태 확인"],
+    ["의존성", "설정, 마운트, 네트워크, 데이터베이스 연결 확인"],
+  ] },
+];
+const questions = [
+  { title: "Linux 컨테이너가 별도의 게스트 커널 없이 실행되는 이유는?", options: ["Docker가 자체 커널을 제공한다", "호스트 Linux 커널을 공유하며 프로세스를 격리한다", "모든 시스템 콜을 Docker가 에뮬레이션한다", "컨테이너에는 프로세스가 없다"], answer: 1, explanation: "Namespace와 Cgroups 등 커널 기능을 이용해 일반 프로세스의 실행 환경을 격리하고 제어한다." },
+  { title: "새로운 Pod가 실행될 Node를 결정하는 것은?", options: ["kubelet", "containerd", "Scheduler", "etcd"], answer: 2, explanation: "Scheduler가 Node를 선택하고 해당 Node의 kubelet과 런타임이 실행을 담당한다." },
+  { title: "Pod IP가 바뀌어도 안정적인 접근 지점을 제공하는 객체는?", options: ["ConfigMap", "Service", "PVC", "ReplicaSet"], answer: 1, explanation: "Service와 그 엔드포인트 정보를 사용해 교체되는 Pod에도 안정적으로 접근한다." },
+  { title: "Pod 교체 후에도 기존 영구 데이터에 접근하기 위한 핵심 조건은?", options: ["같은 이미지 사용", "같은 Pod IP 사용", "Deployment 사용", "기존 영구 저장소 및 PVC 연결 유지"], answer: 3, explanation: "실제 저장소가 보존되고 새 Pod가 동일한 저장 공간에 접근하도록 구성되어야 한다." },
+  { title: "Kafka Consumer Lag가 계속 증가할 때 우선 할 일은?", options: ["즉시 Kafka 재시작", "소비 서비스의 처리량, 오류, 적재 상태 확인", "저장된 로그 전부 삭제", "Ingress 주소 변경"], answer: 1, explanation: "유입 속도와 소비 속도의 차이, 소비 서비스 및 하위 시스템의 상태를 먼저 확인한다." },
+];
+---
+<section class="container-lab not-prose" data-container-lab={kind} data-pagefind-ignore aria-label="Interactive container learning example">
+  {kind === "memory" && <>
+    <div class="lab-title">Memory limit</div>
+    <p class="lab-note">전체 RAM 16 GiB인 가상 서버. 설정한 컨테이너 한도와 전체 메모리를 비교한다.</p>
+    <label class="lab-range">
+      <span>메모리 한도 <output data-memory-value>4 GiB</output></span>
+      <input data-memory type="range" min="1" max="16" step="1" value="4" aria-label="컨테이너 메모리 한도 (GiB)" />
+    </label>
+    <div class="lab-meter" aria-hidden="true"><span data-memory-bar style="width:25%"></span></div>
+    <div class="lab-between"><small>컨테이너 한도</small><small data-memory-rest>한도를 제외한 용량: 12 GiB</small></div>
+    <p class="lab-note" data-memory-note aria-live="polite">4 GiB는 실제 선점된 메모리가 아니다. 한도 내에서 메모리가 사용되며, 회수가 불가능하면 OOM 종료가 발생할 수 있다.</p>
+  </>}
+  {kind === "reconcile" && <>
+    <div class="lab-title">Desired state / reconciliation</div>
+    <div class="lab-stats"><div><small>Desired</small><strong>3 Pods</strong></div><div><small>Current</small><strong data-current aria-live="polite">3 Pods</strong></div></div>
+    <div class="lab-controller">ReplicaSet controller <small data-reconcile-status>목표 상태와 실제 상태가 일치한다.</small></div>
+    <div class="lab-pods"><span>Pod 1 <small>Running</small></span><span>Pod 2 <small>Running</small></span><span data-third>Pod 3 <small>Running</small></span></div>
+    <button data-reconcile type="button">Pod 3 삭제 시뮬레이션</button>
+    <p class="lab-note">Pod 객체 삭제와 대체 Pod 생성을 단순화한 모델이다. 실제 복구에는 스케줄링, 이미지, 준비 상태 등이 영향을 준다.</p>
+  </>}
+  {kind === "lag" && <>
+    <div class="lab-title">Consumer lag</div>
+    <p class="lab-note">초기 대기량은 0이며, 60초 동안 속도가 일정하다고 가정한다.</p>
+    <label class="lab-range"><span>유입 속도 <output data-produce-value>10,000 events/s</output></span><input data-produce type="range" min="1000" max="20000" step="1000" value="10000" aria-label="초당 유입 이벤트 수" /></label>
+    <label class="lab-range"><span>처리 속도 <output data-consume-value>8,000 events/s</output></span><input data-consume type="range" min="1000" max="20000" step="1000" value="8000" aria-label="초당 처리 가능한 이벤트 수" /></label>
+    <div class="lab-stats"><div><small>60초 후 미처리 이벤트</small><strong data-lag aria-live="polite">120,000</strong></div><div><small>초당 증가량</small><strong data-lag-rate>2,000</strong></div></div>
+    <svg viewBox="0 0 320 145" role="img" aria-label="시간에 따른 누적 미처리 이벤트 그래프" class="lab-graph">
+      <path d="M14 12 V120 H306" stroke="currentColor" stroke-opacity=".5" fill="none"/>
+      <path d="M14 40 H306 M14 80 H306" stroke="currentColor" stroke-opacity=".12" fill="none"/>
+      <path data-lag-area d="M14 120 L306 108 L306 120 Z" fill="currentColor" fill-opacity=".09"/>
+      <path data-lag-line d="M14 120 L306 108" stroke="currentColor" stroke-width="2.2" fill="none"/>
+      <g fill="currentColor" font-size="10"><text x="14" y="138">0s</text><text x="306" y="138" text-anchor="end">60s</text></g>
+    </svg>
+    <p class="lab-note" data-lag-note>소비자가 매초 2,000건씩 뒤처진다.</p>
+  </>}
+  {kind === "troubleshooting" && <>
+    <div class="lab-title">Troubleshooting path</div>
+    <label class="lab-select">증상 선택
+      <select data-symptom aria-label="진단할 증상">
+        {cases.map((item) => <option value={item.id}>{item.title}</option>)}
+      </select>
+    </label>
+    {cases.map((item, i) => <ol class="lab-steps" data-case={item.id} hidden={i !== 0}>
+      {item.steps.map(([title, description]) => <li><strong>{title}</strong><span>{description}</span></li>)}
+    </ol>)}
+    <p class="lab-note">가상 시나리오의 진단 방향이다. 실제 조치는 운영 정책에 맞게 승인받아 수행한다.</p>
+  </>}
+  {kind === "quiz" && <>
+    <div class="lab-title">Knowledge check</div>
+    <form data-quiz>
+      {questions.map((q, i) => <fieldset data-question data-answer={q.answer}>
+        <legend>{i + 1}. {q.title}</legend>
+        <div class="lab-options">{q.options.map((option, j) => <label><input type="radio" name={"container-q-" + i} value={j} required /> <span>{option}</span></label>)}</div>
+        <p data-feedback class="lab-feedback" hidden><strong data-verdict></strong> {q.explanation}</p>
+      </fieldset>)}
+      <div class="lab-actions"><button type="submit">채점하기</button><button type="reset">다시 풀기</button><output data-score aria-live="polite">0 / 5 응답</output></div>
+    </form>
+  </>}
+  <noscript><p class="lab-note">이 예시의 조작 기능은 JavaScript가 필요하다. 본문의 설명과 기본 상태는 그대로 확인할 수 있다.</p></noscript>
+</section>
+
+<script>
+  const number = (n: number) => n.toLocaleString("ko-KR");
+  for (const lab of document.querySelectorAll<HTMLElement>("[data-container-lab]")) {
+    const kind = lab.dataset.containerLab;
+    const find = <T extends Element = HTMLElement>(s: string) => lab.querySelector<T>(s)!;
+    if (kind === "memory") {
+      const slider = find<HTMLInputElement>("[data-memory]");
+      const update = () => {
+        const n = Number(slider.value);
+        find<HTMLOutputElement>("[data-memory-value]").value = n + " GiB";
+        find("[data-memory-bar]").style.width = (n / 16 * 100) + "%";
+        find("[data-memory-rest]").textContent = "한도를 제외한 용량: " + (16 - n) + " GiB";
+        find("[data-memory-note]").textContent = n + " GiB는 실제 선점된 메모리가 아니다. 한도 내에서 메모리가 사용되며, 회수가 불가능하면 OOM 종료가 발생할 수 있다.";
+        slider.setAttribute("aria-valuetext", n + " GiB");
+      };
+      slider.addEventListener("input", update);
+      update();
+    } else if (kind === "reconcile") {
+      let failed = false;
+      let generation = 3;
+      const button = find<HTMLButtonElement>("[data-reconcile]");
+      button.addEventListener("click", () => {
+        failed = !failed;
+        const third = find("[data-third]");
+        third.classList.toggle("lab-failed", failed);
+        find("[data-current]").textContent = failed ? "2 Pods" : "3 Pods";
+        if (!failed) generation += 1;
+        third.replaceChildren(document.createTextNode("Pod " + generation + " "));
+        const state = document.createElement("small");
+        state.textContent = failed ? "Deleted" : "Running";
+        third.append(state);
+        find("[data-reconcile-status]").textContent = failed ? "목표 3개와 실제 2개가 달라 대체 Pod가 필요하다." : "새 Pod가 실행되어 목표 상태로 수렴했다.";
+        button.textContent = failed ? "대체 Pod 생성" : "Pod " + generation + " 삭제 시뮬레이션";
+      });
+    } else if (kind === "lag") {
+      const produce = find<HTMLInputElement>("[data-produce]");
+      const consume = find<HTMLInputElement>("[data-consume]");
+      const update = () => {
+        const p = Number(produce.value), c = Number(consume.value);
+        const increase = Math.max(0, p - c), lag = increase * 60;
+        find<HTMLOutputElement>("[data-produce-value]").value = number(p) + " events/s";
+        find<HTMLOutputElement>("[data-consume-value]").value = number(c) + " events/s";
+        find("[data-lag]").textContent = number(lag);
+        find("[data-lag-rate]").textContent = number(increase);
+        const y = 120 - (increase / 19000) * 108;
+        find<SVGPathElement>("[data-lag-area]").setAttribute("d", "M14 120 L306 " + y + " L306 120 Z");
+        find<SVGPathElement>("[data-lag-line]").setAttribute("d", "M14 120 L306 " + y);
+        find("[data-lag-note]").textContent = increase ? "소비자가 매초 " + number(increase) + "건씩 뒤처진다." : "이 가정에서는 새로운 대기 메시지가 누적되지 않는다.";
+        produce.setAttribute("aria-valuetext", number(p) + " events/s");
+        consume.setAttribute("aria-valuetext", number(c) + " events/s");
+      };
+      produce.addEventListener("input", update);
+      consume.addEventListener("input", update);
+      update();
+    } else if (kind === "troubleshooting") {
+      const select = find<HTMLSelectElement>("[data-symptom]");
+      const update = () => {
+        for (const item of lab.querySelectorAll<HTMLOListElement>("[data-case]")) item.hidden = item.dataset.case !== select.value;
+      };
+      select.addEventListener("change", update);
+      update();
+    } else if (kind === "quiz") {
+      const form = find<HTMLFormElement>("[data-quiz]");
+      const questions = [...form.querySelectorAll<HTMLElement>("[data-question]")];
+      const score = find<HTMLOutputElement>("[data-score]");
+      const clear = () => {
+        for (const q of questions) {
+          q.querySelector<HTMLElement>("[data-feedback]")!.hidden = true;
+        }
+      };
+      form.addEventListener("change", () => {
+        clear();
+        score.value = form.querySelectorAll("input:checked").length + " / " + questions.length + " 응답";
+      });
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        let correct = 0;
+        for (const q of questions) {
+          const selected = q.querySelector<HTMLInputElement>("input:checked");
+          const ok = selected?.value === q.dataset.answer;
+          if (ok) correct += 1;
+          const feedback = q.querySelector<HTMLElement>("[data-feedback]")!;
+          feedback.hidden = false;
+          feedback.querySelector("[data-verdict]")!.textContent = ok ? "정답. " : "오답. ";
+        }
+        score.value = correct + " / " + questions.length + " 정답";
+      });
+      form.addEventListener("reset", () => { clear(); score.value = "0 / " + questions.length + " 응답"; });
+    }
+  }
+</script>
+
+<style>
+  .container-lab { margin-block: 1.6rem; border: 1px solid var(--line); border-radius: .25rem; padding: clamp(.85rem, 2.5vw, 1.25rem); background: var(--surface); color: var(--body); min-width: 0; line-height: 1.6; }
+  .lab-title { font-weight: 600; font-size: 1rem; color: var(--text); margin-bottom: .55rem; }
+  .lab-note { margin-top: .65rem; font-size: .86rem; color: var(--muted); overflow-wrap: anywhere; }
+  .lab-range { display: block; margin-block: .8rem; font-size: .9rem; }
+  .lab-range > span, .lab-between { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: .25rem 1rem; }
+  .container-lab output, .lab-stats strong { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+  .container-lab input[type="range"] { display: block; width: 100%; accent-color: var(--kb-link); margin-top: .4rem; }
+  .lab-meter { height: 1.25rem; display: flex; background: var(--hover); border: 1px solid var(--line); overflow: hidden; }
+  .lab-meter span { background: var(--kb-link); display: block; }
+  .lab-between small { font-size: .78rem; color: var(--muted); }
+  .lab-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); border-block: 1px solid var(--line); margin-block: .7rem; padding-block: .8rem; gap: 1rem; }
+  .lab-stats small { display: block; font-size: .8rem; color: var(--muted); }
+  .lab-stats strong { color: var(--text); font-size: clamp(1.1rem, 3vw, 1.55rem); font-weight: 600; overflow-wrap: anywhere; }
+  .lab-controller { padding: .6rem; border: 1px solid var(--line); font-weight: 500; text-align: center; }
+  .lab-controller small { display: block; font-size: .8rem; font-weight: 400; color: var(--muted); }
+  .lab-pods { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: .45rem; margin-block: .65rem; }
+  .lab-pods > span { border: 1px solid var(--kb-link); color: var(--text); padding: .45rem .15rem; text-align: center; font-size: .88rem; }
+  .lab-pods small { display: block; color: var(--muted); font-size: .75rem; }
+  .lab-pods .lab-failed { border-style: dashed; opacity: .72; }
+  .container-lab button { color: var(--text); border: 1px solid var(--line); background: var(--bg); border-radius: .2rem; padding: .45rem .75rem; font-size: .85rem; cursor: pointer; }
+  .container-lab button:hover { background: var(--hover); }
+  .lab-graph { width: 100%; height: auto; display: block; color: var(--kb-link); }
+  .lab-select { display: grid; gap: .35rem; font-size: .85rem; color: var(--muted); }
+  .lab-select select { width: 100%; border: 1px solid var(--line); background: var(--bg); color: var(--text); padding: .45rem; border-radius: .2rem; }
+  .lab-steps { list-style: decimal; padding-left: 1.35rem; margin-block: .8rem; }
+  .lab-steps li { padding: .4rem 0 .45rem .2rem; border-bottom: 1px solid var(--line); }
+  .lab-steps strong, .lab-steps span { display: block; }
+  .lab-steps span { font-size: .86rem; color: var(--muted); }
+  fieldset { border: 0; border-bottom: 1px solid var(--line); margin: 0 0 1rem; padding: .1rem 0 1rem; min-width: 0; }
+  legend { font-weight: 600; color: var(--text); font-size: .93rem; padding-block: .35rem; }
+  .lab-options { display: grid; gap: .25rem; }
+  .lab-options label { display: flex; align-items: baseline; gap: .45rem; font-size: .88rem; padding: .15rem 0; }
+  .lab-options input { flex: none; accent-color: var(--kb-link); }
+  .lab-feedback { font-size: .85rem; margin-top: .55rem; border-left: 2px solid var(--kb-link); padding-left: .65rem; }
+  .lab-actions { display: flex; flex-wrap: wrap; gap: .5rem; align-items: center; }
+  .lab-actions output { font-size: .85rem; margin-left: auto; }
+  [hidden] { display: none !important; }
+</style>
